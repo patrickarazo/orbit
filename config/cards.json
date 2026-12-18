@@ -1,0 +1,6 @@
+{
+ "CCS": [
+  {"id":"ub","n":"UnionBank Cashback Platinum","sh":"UB","sd":10,"dueDay":28,"dueMonths":0,"dl":"the 28th, same month"},
+  {"id":"rc","n":"RCBC Hexagon","sh":"RCBC","sd":9,"dueDay":4,"dueMonths":1,"dl":"the 4th of the next month"}
+ ]
+}

@@ -1,0 +1,14 @@
+{
+ "OPTS": [
+  {"id":"none","n":"No new laptop","d":"Keep using what you have","price":0},
+  {"id":"a13-12","n":"13\" M5 512GB, 12 months","d":"Starts Jan 2027 · 0%","price":83490,"term":12,"start":0},
+  {"id":"a13-18","n":"13\" M5 512GB, 18 months","d":"Starts Jan 2027 · 0%","price":83490,"term":18,"start":0},
+  {"id":"a13-24","n":"13\" M5 512GB, 24 months","d":"Starts Jan 2027 · 0%","price":83490,"term":24,"start":0},
+  {"id":"a15-12","n":"15\" M5, 12 months","d":"Starts Jan 2027 · 0%","price":98490,"term":12,"start":0},
+  {"id":"a15-18","n":"15\" M5, 18 months","d":"Starts Jan 2027 · 0%","price":98490,"term":18,"start":0},
+  {"id":"a15-24","n":"15\" M5, 24 months","d":"Starts Jan 2027 · 0%","price":98490,"term":24,"start":0},
+  {"id":"wait13","n":"Wait, then 13\" over 12 months","d":"Starts the month after the Mac mini ends · the 0% promo ends Mar 29, 2027, so terms may differ","price":83490,"term":12,"start":"after"},
+  {"id":"used","n":"Used 13\" on Carousell, cash","d":"Warranty to Sep 2027 · no installment","price":68990,"cash":true},
+  {"id":"cash13","n":"13\" M5 512GB, cash","d":"No installment","price":83490,"cash":true}
+ ]
+}

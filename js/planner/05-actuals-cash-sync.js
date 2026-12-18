@@ -57,9 +57,9 @@ const timers={};
 function queue(path,fn){clearTimeout(timers[path]);timers[path]=setTimeout(()=>{delete timers[path];fn()},700)}
 function saveAct(key){
  if(dbRef){queue(key,()=>dbRef.doc('actuals/'+key).set({v:A[key]||{}}).then(()=>{$('sync').textContent='Saved to your account.'}).catch(()=>{$('sync').textContent='Could not save. Your entries stay in this browser for now.'}))}
- try{localStorage.setItem('budget2027.actuals.v1',JSON.stringify(A))}catch(e){}
+ try{localStorage.setItem(AKEY,JSON.stringify(A))}catch(e){}
 }
-try{const s=JSON.parse(localStorage.getItem('budget2027.actuals.v1')||'null');if(s&&typeof s==='object')A=s}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(AKEY)||'null');if(s&&typeof s==='object')A=s}catch(e){}
 document.addEventListener('input',e=>{const t=e.target;if(!t.id.startsWith('la-'))return;const id=t.id.slice(3),k=mk(cur);A[k]={...(A[k]||{})};if(t.value==='')delete A[k][id];else A[k][id]=Math.max(0,+t.value||0);saveAct(k);renderLog()});
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(b){cur=+b.dataset.m;renderLog();renderCash()}});
 
@@ -68,10 +68,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('button[data-m]')
 // │ added, note, cat}. Withdrawals set the Cash line's actual; spends show where │
 // │ the cash went. What is left is "Not accounted for".                          │
 // └──────────────────────────────────────────────────────────────────────────────┘
-const CATS=['Food','Transport','Groceries','Personal','Gifts','Other'];
 let C=[],cType='w',cCat='Food',lastDel=null;
-try{const s=JSON.parse(localStorage.getItem('budget2027.cash.v1')||'null');if(Array.isArray(s))C=s}catch(e){}
-const saveCLocal=()=>{try{localStorage.setItem('budget2027.cash.v1',JSON.stringify(C))}catch(e){}};
+try{const s=JSON.parse(localStorage.getItem(CKEY)||'null');if(Array.isArray(s))C=s}catch(e){}
+const saveCLocal=()=>{try{localStorage.setItem(CKEY,JSON.stringify(C))}catch(e){}};
 $('cCats').innerHTML=CATS.map(c=>`<button type="button" data-cc="${c}">${c}</button>`).join('');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cMonth=i=>C.filter(e=>typeof e.d==='string'&&e.d.slice(0,7)===mk(i));

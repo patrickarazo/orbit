@@ -27,10 +27,23 @@ styles/
   today.css, life.css      view-specific styles
 js/
   money-inputs.js          shows money fields as 12,345.67 (runs first, in <head>)
+  constants.js             names the code relies on: month names, browser storage keys, payday chart series
   app-shell.js             builds the sidebar, tab bar and views, handles #links
   details-anim.js          smooth open and close for fold-out groups
   planner/01 ... 11        the planner itself, in the order it runs (see the first line of each file)
+config/                    settings: reference values that rarely change (see "Three kinds of values")
+  plan-lines.json          G line groups, L budget lines, AVG order costs, pre Grab cap presets, DIRECT
+  paydays.json             CUT_DEF which payday pays each bill, NC_BILL, HOL27 holidays, PRE26 Dec 2026 paydays
+  cards.json               CCS credit cards: statement day, due day and month offset
+  loan.json                LOAN housing loan terms, EVD essentials groups
+  laptop-options.json      OPTS MacBook options
+  buckets.json             FUNDS, SHORT bucket names, POTS sinking pots, CATS cash categories, SRV Gmail source
 data/
+  defaults/                starting values; your edits save to the database, not here
+    income.json            I0 income
+    loan-essentials.json   E0 loan, essentials and payday settings
+    subscriptions.json     SUBS0 subscriptions list
+  grab-2026-by-month.json  HF, HC: 2026 GrabFood and GrabCar per month
   transactions/
     lookups.json           TX.c categories, TX.g merchant groups, TX.m merchants, TX.t kinds, TX.s sources
     rows.json              TX.r: every 2024-2026 purchase, one row per line (layout at the top of 03)
@@ -51,20 +64,39 @@ parts inside a file. They are plain `//` comments; keep them up to date when the
 ## How the scripts load (read before moving code)
 
 The files in `js/planner/` and `data/` were one script, and they still share variables
-(`S`, `I`, `E`, `TX`, `CK`, `render()` and so on). The loader at the bottom of `index.html`
+(`S`, `I`, `E`, `TX`, `CK`, `render()` and so on, plus everything in `js/constants.js` and `config/`). The loader at the bottom of `index.html`
 fetches them and runs them **together as one block, in the order listed in `MAIN`**. So:
 
 - A new file must be added to `MAIN` in `index.html`, in the right place.
 - Code that runs straight away can only use things defined above it (or function declarations anywhere).
-- Load order: `money-inputs.js`, then `app-shell.js`, then the planner block, then `details-anim.js`.
+- Load order: `money-inputs.js`, then `app-shell.js`, then the planner block (`constants.js`, `config/`,
+  `data/`, then `js/planner/` 01 to 11), then `details-anim.js`.
 
-## Data files
+## Three kinds of values
+
+Keep each new value in the right place:
+
+1. **Your data** (things the app lets you edit): saved in the database docs below. Only the
+   starting values live in the repo, in `data/defaults/`. History that never changes (receipts,
+   2026 totals) is also in `data/`.
+2. **Settings** (reference values that change once in a while: lines, paydays, holidays, cards,
+   loan terms, options): `config/*.json`. Edit these to change how the planner is set up.
+3. **Constants** (names the code depends on: month names, storage keys, chart series):
+   `js/constants.js`. Change these only together with the code that reads them.
+
+Code never holds a number or list that belongs in 1 or 2.
+
+## Data and config files
 
 The data is plain JSON (no comments allowed), so each file is described here instead.
 Lists hold one item per line, so a change touches only its own lines.
 In `index.html`'s `MAIN`, a data entry like `['H','data/history-by-category.json']` turns the
 file into `const H=...;` in its place in the block; `TX` is `lookups.json` with `rows.json` added as `TX.r`.
-A new data file needs its own `MAIN` entry. The nightly email sync does not touch these files:
+Files in `config/` and `data/defaults/` hold one object whose keys are the names the code uses,
+listed in `MAIN` as a plain path: `{"G":...,"L":...}` becomes `const {G,L}=...;`. JSON has no
+dates or functions, so dates are text (`"2026-12-14"`) turned into dates in the code that uses them
+(PRE26 in 08, LOAN.start in 04), and each card's due rule is `dueDay` plus `dueMonths` (07).
+A new data or config file needs its own `MAIN` entry. The nightly email sync does not touch these files:
 it writes only the database docs below.
 
 ## Saved data (do not rename)

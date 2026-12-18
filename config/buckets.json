@@ -1,0 +1,10 @@
+{
+ "FUNDS": [
+  {"id":"sink","n":"Sinking fund"},
+  {"id":"emer","n":"Emergency fund"}
+ ],
+ "SHORT": {"food":"GrabFood","car":"GrabCar","dine":"Dining out","groc":"Groceries","health":"Health","shop":"Shopping","home":"Home","ent":"Entertainment","angkas":"Other rides","cash":"Cash","ppl":"Gifts","sbux":"Starbucks","tech":"Gadgets","travel":"Travel","style":"Fashion","buf":"Buffer"},
+ "POTS": ["tech","ppl","travel","style"],
+ "CATS": ["Food","Transport","Groceries","Personal","Gifts","Other"],
+ "SRV": "Gmail a3a564af"
+}

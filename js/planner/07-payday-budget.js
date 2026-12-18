@@ -20,12 +20,11 @@
 // │ renderCut() fills them and then redraws the rest of this file: check-ins,    │
 // │ fund, bills, weeks and cards.                                                │
 // └──────────────────────────────────────────────────────────────────────────────┘
-const CUT_DEF={loan:'a',water:'a',life:'a',mob:'a',net:'b',elec:'b',inst:'b'};
 function cutInit(){const c=E.cut&&typeof E.cut==='object'?E.cut:{};E.cut={pay5:isFinite(c.pay5)?+c.pay5:39000,pay20:isFinite(c.pay20)?+c.pay20:33500,nc:isFinite(c.nc)?+c.nc:0,svs:c.svs==='h'?'h':'p',fund:['off','even','bal'].includes(c.fund)?c.fund:'bal',when:{...(c.when||{})},on:c.on&&typeof c.on==='object'?{...c.on}:null}}
 cutInit();
 const cutRows=()=>{const o=OPTS.find(x=>x.id===E.opt)||OPTS[0],p=plan(o),jan=p.mini[0]+p.mb[0];
  const r=L.map(l=>({id:l.id,n:l.id==='loan'&&E.extra?l.n+` (+${peso(E.extra)} extra)`:l.n,v:LA(l.id)}));if(jan)r.push({id:'inst',n:'Installments',d:'January 2027 amount',v:jan});return r};
-const NC_BILL=['house','bills','subs','fam'],ncBill=id=>id==='inst'||NC_BILL.includes((L.find(l=>l.id===id)||{}).g);
+const ncBill=id=>id==='inst'||NC_BILL.includes((L.find(l=>l.id===id)||{}).g);
 const cutOn=id=>E.cut.on?!!E.cut.on[id]:ncBill(id);
 const cutWhen=id=>E.cut.when[id]||CUT_DEF[id]||'s';
 function buildCut(){
@@ -97,14 +96,14 @@ function renderCk(){
 }
 
 // ┌─ Credit cards (#cards) ──────────────────────────────────────────────────────┐
-// │ CCS: each card's statement day sd and due(y, m). ccBy(): pay 2 working days  │
-// │ before the due date. E.cc = {mode, b: {card: {s statement, u charges since   │
-// │ the statement}}, acct}. Also tags statement / due / pay days in the weekly   │
-// │ calendar.                                                                    │
+// │ CCS (config/cards.json): statement day sd, due(y, m). ccBy(): pay two        │
+// │ working days before the due date. E.cc = {mode, b: {card: {s statement,      │
+// │ u charges since the statement}}, acct}. Also tags statement, due and pay     │
+// │ days in the weekly calendar.                                                 │
 // └──────────────────────────────────────────────────────────────────────────────┘
 if(!E.cc||typeof E.cc!=='object')E.cc={};
 // statement around sd of each month; due: UB the 28th of the same month, RCBC the 4th of the next month (from the Dec 2026 e-statements)
-const CCS=[{id:'ub',n:'UnionBank Cashback Platinum',sh:'UB',sd:10,due:(y,m)=>new Date(y,m,28),dl:'the 28th, same month'},{id:'rc',n:'RCBC Hexagon',sh:'RCBC',sd:9,due:(y,m)=>new Date(y,m+1,4),dl:'the 4th of the next month'}];
+for(const c of CCS)c.due=(y,m)=>new Date(y,m+c.dueMonths,c.dueDay);// due rule from config/cards.json
 const ccBy=d=>prevWork(prevWork(d));// pay 2 working days before the due date
 const ccMode=()=>['due','23','26'].includes(E.cc.mode)?E.cc.mode:'due';
 function ccPayDate(c){const m=ccMode();return m==='due'?ccBy(c.due(2026,11)):new Date(2026,11,+m)}

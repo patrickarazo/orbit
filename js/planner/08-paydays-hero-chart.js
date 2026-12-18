@@ -12,17 +12,14 @@
 // ║ The last lines call hist2() and render(): the first full draw of the page.   ║
 // ║ 09 to 11 load after this and hook into render() by wrapping it.              ║
 // ╚══════════════════════════════════════════════════════════════════════════════╝
-const MCS=[{k:'bill',n:'Bills',c:'var(--s1)'},{k:'inst',n:'Installments',c:'var(--s4)'},{k:'sav',n:'Fixed savings',c:'var(--s5)'},{k:'nc',n:'Net Cash',c:'var(--s3)'}];
-const MNL=['January','February','March','April','May','June','July','August','September','October','November','December'];
 // ┌─ Payday dates ───────────────────────────────────────────────────────────────┐
 // └──────────────────────────────────────────────────────────────────────────────┘
 // 2027 paydays: one working day before the 15th and before the last day of the month,
 // skipping weekends and the holidays in Proclamation 1427 (Eid dates not yet proclaimed)
-const HOL27=['1-1','2-6','3-25','3-26','3-27','4-9','5-1','6-12','8-21','8-30','11-1','11-2','11-30','12-8','12-24','12-25','12-30','12-31'];
 function prevWork(d){d=new Date(d);do{d.setDate(d.getDate()-1)}while(d.getDay()===0||d.getDay()===6||HOL27.includes((d.getMonth()+1)+'-'+d.getDate()));return d}
 const PD=MN.flatMap((m,i)=>[0,1].map(h=>{const d=prevWork(h?new Date(2027,i+1,0):new Date(2027,i,15));return{i,h,d,day:d.getDate(),n:m+' '+d.getDate()}}));
 // the last 2026 payday (Dec 29: Dec 30-31 are holidays) starts the check-ins and weekly calendar; what's left carries into 2027
-const PRE26=[{i:11,h:0,d:new Date(2026,11,14),day:14,n:'Dec 14, 2026',pre:true,id:'pd26a',pk:22},{i:11,h:1,d:new Date(2026,11,29),day:29,n:'Dec 29, 2026',pre:true,id:'pd26',pk:23}];
+for(const x of PRE26)x.d=new Date(x.d+'T00:00:00');// dates are text in config/paydays.json
 const show26=()=>{try{return new Date()<new Date(2027,0,1)||localStorage.getItem('show26')==='1'}catch(e){return new Date()<new Date(2027,0,1)}};
 let CK=[...(show26()?PRE26:[]),...PD.map((x,k)=>({...x,id:'p'+k,pk:k}))];
 function setShow26(on){try{localStorage.setItem('show26',on?'1':'0')}catch(e){}CK=[...(show26()?PRE26:[]),...PD.map((x,k)=>({...x,id:'p'+k,pk:k}))];$('ckList').innerHTML='';wkP=null;$('wkGrid').innerHTML='';render()}
@@ -67,10 +64,7 @@ function drawMix(){
  $('mcSum').textContent=shorts.length?`${shorts.length} of 24 paydays short · worst ${PD[worst[1]].n}: −${peso(-worst[0])}`:'Every payday covers its bills and savings';
  $('mcL').innerHTML=MCS.map(s=>`<span><i style="background:${s.c}"></i>${s.n}</span>`).join('')+`<span><i class="lnk" style="background:var(--ink)"></i>Income that payday</span>`;
 }
-let mcView=localStorage.getItem('mcView')||'left';
-const MCNOTE={left:'Each bar is what one payday has left after its bills, installments, fixed savings and half of Net Cash. Up is money left over; down is a shortfall you need to cover from savings or the other payday.',
- run:'What you would have if every payday’s leftover carries to the next one, starting from zero in January. Below the line means the year so far has paid out more than it took in.',
- mix:'What each payday pays: bills, installments, fixed savings and Net Cash, with that payday’s take-home as the black tick.'};
+let mcView=localStorage.getItem(MCV_KEY)||'left';
 function drawMC(){
  const svg=$('mcS');if(!svg)return;
  for(const b of document.querySelectorAll('#mcV button'))b.classList.toggle('on',b.dataset.mv===mcView);$('mcN').textContent=MCNOTE[mcView];
@@ -111,7 +105,7 @@ function drawMC(){
  else{const lo2=Math.min(...rv);$('mcSum').textContent=lo2<0?`Lowest point −${peso(-lo2)} after ${PD[worst].n} · year ends at ${rv[n-1]<0?'−':''}${peso(Math.abs(rv[n-1]))}`:`Never below zero · year ends at ${peso(rv[n-1])}`;
   $('mcL').innerHTML=`<span><i class="lnk" style="background:var(--s1)"></i>Running balance</span><span><i style="background:var(--red);border-radius:50%"></i>Below zero</span>`}
 }
-document.addEventListener('click',e=>{const b=e.target.closest('#mcV button[data-mv]');if(!b)return;mcView=b.dataset.mv;localStorage.setItem('mcView',mcView);mcHover=-1;drawMC()});
+document.addEventListener('click',e=>{const b=e.target.closest('#mcV button[data-mv]');if(!b)return;mcView=b.dataset.mv;localStorage.setItem(MCV_KEY,mcView);mcHover=-1;drawMC()});
 // ┌─ Hover tooltip ──────────────────────────────────────────────────────────────┐
 // └──────────────────────────────────────────────────────────────────────────────┘
 function mcTip(i,ev){const t=$('mcT');if(i<0){t.style.display='none';return}const D=mcData(),m=D[i],left=m.inc-m.tot,rb=D.slice(0,i+1).reduce((a,x)=>a+x.inc-x.tot,0);

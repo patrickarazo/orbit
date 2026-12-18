@@ -20,8 +20,8 @@
 // ║           (also used by 09)                                                  ║
 // ╚══════════════════════════════════════════════════════════════════════════════╝
 const HY={f:{c:null,g:null,m:null},sort:'date',all:false,sall:false};
-const TCK='budget2027.htags.v1';let TC={};try{TC=JSON.parse(localStorage.getItem(TCK)||'{}')||{}}catch(e){TC={}}
-const HIK='budget2027.hitems.v1';let HI={},hOpen=null;try{HI=JSON.parse(localStorage.getItem(HIK)||'{}')||{}}catch(e){HI={}}
+let TC={};try{TC=JSON.parse(localStorage.getItem(TCK)||'{}')||{}}catch(e){TC={}}
+let HI={},hOpen=null;try{HI=JSON.parse(localStorage.getItem(HIK)||'{}')||{}}catch(e){HI={}}
 const hr2=v=>Math.round(v*100)/100;
 // ┌─ Saving tags and splits ─────────────────────────────────────────────────────┐
 // │ The block below waits for the database (dbRef, set in 05) for up to 20       │
