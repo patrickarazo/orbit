@@ -47,7 +47,7 @@ data/
   transactions/
     lookups.json           TX.c categories, TX.g merchant groups, TX.m merchants, TX.t kinds, TX.s sources
     rows.json              TX.r: every 2024-2026 purchase, one row per line (layout at the top of 03)
-  history-by-category.json H: 2024-2026 totals by category and month (cat, mon, mer, grab, src, tot, n)
+  grab-by-year.json        H.grab: Grab totals per year (food, orders, car, rides) for History
   movies/
     watched.json           MV0: movies watched, one per line
     counter.json           MVC0: cinema charges paid at the counter (no movie name)
@@ -98,7 +98,7 @@ Code never holds a number or list that belongs in 1 or 2.
 
 The data is plain JSON (no comments allowed), so each file is described here instead.
 Lists hold one item per line, so a change touches only its own lines.
-In `index.html`'s `MAIN`, a data entry like `['H','data/history-by-category.json']` turns the
+In `index.html`'s `MAIN`, a data entry like `['H','data/grab-by-year.json']` turns the
 file into `const H=...;` in its place in the block; `TX` is `lookups.json` with `rows.json` added as `TX.r`.
 Files in `config/` and `data/defaults/` hold one object whose keys are the names the code uses,
 listed in `MAIN` as a plain path: `{"G":...,"L":...}` becomes `const {G,L}=...;`. JSON has no
