@@ -1,6 +1,25 @@
-// Today > Free cash items, "Check email now" (Gmail), sinking pots, Money > Sinking funds, subscriptions (plan/subs, plan/spendsync).
-// ---- itemized spending with buckets + "Check email now" (personal Gmail -> daily spend) ----
+// ╔═ 09 · Daily purchases, email check, sinking funds, subs ═════════════════════╗
+// ║ Views: Today > Free cash items (#itList); Money > Sinking funds (#sinking)   ║
+// ╟──────────────────────────────────────────────────────────────────────────────╢
+// ║ Opens a { block that only closes at the very end of 11-life-movies.js. So    ║
+// ║ 10, data/movies.js and 11 can all see its names (dayItems, pieces, bName,    ║
+// ║ LOG...).                                                                     ║
+// ╟──────────────────────────────────────────────────────────────────────────────╢
+// ║ LOG is the database doc plan/spendsync (the nightly email sync writes it     ║
+// ║ too):                                                                        ║
+// ║   {days: {"YYYY-MM-DD": {items: [...], auto, manual}}, lastCheck}            ║
+// ║ An item: {id, src name, amt, b bucket, t "HH:MM", via, what, url, note,      ║
+// ║ split: [{n, amt, b}], manual, mv movie details}                              ║
+// ║                                                                              ║
+// ║ A bucket is a line id (food, shop, tech...) or a fund (sink, emer). An item  ║
+// ║ comes out of free cash unless its bucket is a fund or a ticked line.         ║
+// ║ commitDay(d): the day's free-cash total becomes E.spend[d] (see 07).         ║
+// ╚══════════════════════════════════════════════════════════════════════════════╝
 {
+// ┌─ Buckets and helpers ────────────────────────────────────────────────────────┐
+// │ SRV: the Gmail connector "Check email now" uses. guess(): picks a bucket     │
+// │ from the merchant name. Dates and times are Manila time (+8h).               │
+// └──────────────────────────────────────────────────────────────────────────────┘
 const SRV='Gmail a3a564af';
 const FUNDS=[{id:'sink',n:'Sinking fund'},{id:'emer',n:'Emergency fund'}];
 const SHORT={food:'GrabFood',car:'GrabCar',dine:'Dining out',groc:'Groceries',health:'Health',shop:'Shopping',home:'Home',ent:'Entertainment',angkas:'Other rides',cash:'Cash',ppl:'Gifts',sbux:'Starbucks',tech:'Gadgets',travel:'Travel',style:'Fashion',buf:'Buffer'};
@@ -27,12 +46,19 @@ function guess(src,merch){const t=(src+' '+(merch||'')).toLowerCase();
 const dayItems=d=>{const x=LOG.days[d];return x&&Array.isArray(x.items)?x.items:[]};
 const pieces=x=>{const sp=Array.isArray(x.split)?x.split.filter(p=>+p.amt>0):[];const used=sp.reduce((t,p)=>t+(+p.amt||0),0);const rest=r2((+x.amt||0)-used);return [...sp.map(p=>({b:p.b||x.b,amt:+p.amt||0,n:p.n})),...(rest>0.004?[{b:x.b,amt:rest,rest:1}]:[])]};
 const fcTotal=items=>r2(items.reduce((t,x)=>t+pieces(x).reduce((u,p)=>u+(offFree(p.b)?0:p.amt),0),0));
+// ┌─ Saving the day log ─────────────────────────────────────────────────────────┐
+// └──────────────────────────────────────────────────────────────────────────────┘
 async function saveLog(){if(!dbRef)return;try{await dbRef.doc('plan/spendsync').set(JSON.parse(JSON.stringify(LOG)))}catch(e){}}
 // pat changed the list for day d: the list becomes the day's total
 function commitDay(d){const items=dayItems(d),tot=fcTotal(items),sp={...E.spend};
  if(!items.length){delete sp[d];delete LOG.days[d]}else{sp[d]=tot;LOG.days[d]={...(LOG.days[d]||{}),items,auto:tot};delete LOG.days[d].manual}
  E.spend=sp;saveE();saveLog();renderWk()}
-// ---------- email ----------
+// ┌─ "Check email now" ──────────────────────────────────────────────────────────┐
+// │ Through window.claude.use("mcp"): looks for Grab receipts and MariBank debit │
+// │ and QR alerts from the last 4 days and keeps the last 3. It reads the        │
+// │ amounts and drops a MariBank charge that matches a Grab receipt. A day whose │
+// │ total you typed yourself keeps your total.                                   │
+// └──────────────────────────────────────────────────────────────────────────────┘
 function unwrap(r){let p=r&&typeof r==='object'&&('payload' in r)?r.payload:r;if(typeof p==='string'){try{p=JSON.parse(p)}catch(e){}}if(p&&p.structuredContent)p=p.structuredContent;if(p&&Array.isArray(p.content)){const t=p.content.find(c=>c&&c.type==='text');if(t){try{p=JSON.parse(t.text)}catch(e){}}}return p&&typeof p==='object'?p:{}}
 async function call(tool,input){return unwrap(await MC.callTool(SRV,tool,input))}
 const kind=m=>{const subj=String(m.subject||''),snd=String(m.sender||'');
@@ -78,7 +104,10 @@ async function checkMail(){if(busy)return;const S=$('itMailS'),B=$('itMailB');
  }catch(e){const c=String(e&&(e.code||e.name||e.message)||'');mailRes(true);S.textContent=/not_connected|authz|denied|consent|permission/i.test(c)?"Couldn't reach your personal Gmail. Check that it's still connected in Claude.":"Couldn't check your email just now. Try again in a minute."}
  busy=false;B.disabled=false}
 
-// ---------- sinking pots: lines funded each payday that items can be charged to ----------
+// ┌─ Sinking pots ───────────────────────────────────────────────────────────────┐
+// │ POTS: lines that build up each payday and can be spent from later: gadgets,  │
+// │ gifts, travel, fashion. Pot balance = paid in so far - items charged to it.  │
+// └──────────────────────────────────────────────────────────────────────────────┘
 const POTS=['tech','ppl','travel','style'];
 const shareOf=(id,h)=>{const w=cutWhen(id);return w==='s'?.5:((w==='a')===(h===0)?1:0)};
 function renderPots(){const el=$('itPots');if(!el)return;const today=new Date(new Date().toDateString()),start=CK[0]?dk(CK[0].d):'2026-12-14';
@@ -88,7 +117,11 @@ function renderPots(){const el=$('itPots');if(!el)return;const today=new Date(ne
   let out=0;for(const d in LOG.days)if(d>=start)for(const it of dayItems(d))for(const p of pieces(it))if(p.b===id)out+=p.amt;const left=inn-out;
   return `<div class="potr"><span class="nm">${esc(bName(id))}</span><label class="potin"><input type="number" inputmode="numeric" min="0" step="100" data-pot="${id}" value="${S[id]||0}" aria-label="${esc(bName(id))} a month"><small>/mo</small></label><span class="am${left<0?' neg':''}">${left<0?'−':''}${peso(Math.abs(left)).replace(/\.00$/,'')}<small>left</small></span></div>`}).join('')}
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.pot)return;set(t.dataset.pot,+t.value||0);saveE();renderWk()});
-// ---------- list ----------
+// ┌─ Free cash items list (#itList) ─────────────────────────────────────────────┐
+// │ itemRow(): one item; tap to open and rename, change bucket, split or delete. │
+// │ renderItems(): totals, day chips, rows (8 at first, then "Show more"),       │
+// │ add-item form.                                                               │
+// └──────────────────────────────────────────────────────────────────────────────┘
 const opts=sel=>{const fc=BKT.filter(b=>!offFree(b.id)),fd=BKT.filter(b=>offFree(b.id));const o=b=>`<option value="${b.id}"${b.id===sel?' selected':''}>${esc(b.n)}</option>`;
  return `<optgroup label="From free cash">${fc.map(o).join('')}</optgroup><optgroup label="From a fund or set-aside">${fd.map(o).join('')}</optgroup>`};
 function itemRow(d,j,x){const key=d+'|'+j,open=openIt===key,pc=pieces(x),split=Array.isArray(x.split)&&x.split.length;
@@ -146,7 +179,10 @@ document.addEventListener('submit',e=>{const f=e.target.closest('[data-itform]')
  const now=new Date(),t=d===dk(now)?String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0'):'';
  const it=[...dayItems(d),{id:'m'+Date.now().toString(36),src:f.n.value.trim().slice(0,60)||'Item',amt:a,b:f.b.value,manual:true,...(t?{t}:{})}];LOG.days[d]={...(LOG.days[d]||{}),items:it};addDay=null;document.activeElement&&document.activeElement.blur();commitDay(d)});
 
-// ---------- Sinking funds section ----------
+// ┌─ Sinking funds section (#sinking) ───────────────────────────────────────────┐
+// │ potStat(id): in, out, left and the items charged to a pot. renderSinking():  │
+// │ the main set-aside fund tile plus one ring tile per pot.                     │
+// └──────────────────────────────────────────────────────────────────────────────┘
 function potStat(id){const today=new Date(new Date().toDateString()),start=CK[0]?dk(CK[0].d):'2026-12-14';let inn=0;for(const x of CK)if(x.d<=today)inn+=(S[id]||0)*shareOf(id,x.h);
  const used=[];for(const d in LOG.days)if(d>=start)for(const it of dayItems(d))for(const p of pieces(it))if(p.b===id)used.push({d,...it,src:p.n||it.src,amt:p.amt});used.sort((a,b)=>(b.d+(b.t||'')).localeCompare(a.d+(a.t||'')));
  const out=used.reduce((t,x)=>t+(+x.amt||0),0),yout=used.filter(x=>x.d<'2028').reduce((t,x)=>t+(+x.amt||0),0);return{inn,out,left:inn-out,used,yout}}
@@ -165,7 +201,11 @@ function renderSinking(){const el=$('sfTiles');if(!el||el.contains(document.acti
   (st.used.length?`<div class="sfl">${st.used.slice(0,3).map(x=>`<div><span>${dLbl(x.d)} · ${esc(x.src||'Item')}</span><span>${peso(+x.amt||0)}</span></div>`).join('')}</div>`:'')+`</div>`}
  el.innerHTML=html}
 
-// ---------- subscriptions list (plan/subs) ----------
+// ┌─ Subscriptions list (plan/subs) ─────────────────────────────────────────────┐
+// │ Edits SUBS (defined in 01). saveSubs() writes plan/subs and sets the         │
+// │ Subscriptions line S.subs to the monthly total. Syncs from the database once │
+// │ the plan has loaded.                                                         │
+// └──────────────────────────────────────────────────────────────────────────────┘
 let subsReady=false;
 function saveSubs(){if(dbRef)dbRef.doc('plan/subs').set({items:JSON.parse(JSON.stringify(SUBS))}).catch(()=>{});const v=subMonthly();if(!E.cut.on.subs){E.cut.on={...E.cut.on,subs:true};saveE()}if(S.subs!==v)set('subs',v);else render()}
 function renderSubs(){const el=$('subList');if(!el)return;const ae=document.activeElement;if(el.contains(ae)&&/INPUT|SELECT/.test(ae.tagName))return;
@@ -184,8 +224,15 @@ document.addEventListener('click',e=>{let b;if(b=e.target.closest('[data-sc]')){
  if(b=e.target.closest('[data-sd]')){const x=SUBS[+b.dataset.sd];if(x){SUBS.splice(+b.dataset.sd,1);saveSubs();renderSubs()}return}
  if(e.target.closest('#subAdd')){SUBS.push({id:'s'+Date.now().toString(36),n:'New subscription',amt:0,card:''});saveSubs();renderSubs();const ins=document.querySelectorAll('#subList [data-sf$="|n"]');const l=ins[ins.length-1];if(l){l.focus();l.select()}}});
 {let tr=0;const iv2=setInterval(()=>{if(dbRef&&planLoaded){clearInterval(iv2);dbRef.doc('plan/subs').onSnapshot(sn=>{if(sn.metadata&&sn.metadata.fromCache&&!sn.exists)return;if(sn.exists&&Array.isArray(sn.data().items))SUBS=JSON.parse(JSON.stringify(sn.data().items));else if(!subsReady){subsReady=true;saveSubs()}subsReady=true;renderSubs();if(S.subs!==subMonthly())set('subs',subMonthly());else render()},()=>{})}else if(++tr>120)clearInterval(iv2)},500)}
+// ┌─ Hooks into earlier code ────────────────────────────────────────────────────┐
+// │ render() is wrapped so it also redraws Sinking funds and Subscriptions.      │
+// │ renderWk() (07) is wrapped so it also redraws the items list.                │
+// └──────────────────────────────────────────────────────────────────────────────┘
 {const _r=render;render=function(){if(planLoaded&&E.cut&&E.cut.on&&!('style' in E.cut.on)){E.cut.on={...E.cut.on,style:true};try{saveE()}catch(e){}}_r.apply(this,arguments);try{renderSinking();renderSubs()}catch(e){}}}
 const _rw=renderWk;renderWk=function(){_rw.apply(this,arguments);try{renderItems();renderSinking()}catch(e){}};
+// ┌─ Start-up ───────────────────────────────────────────────────────────────────┐
+// │ Email button, connector handle, live sync of plan/spendsync, first draw.     │
+// └──────────────────────────────────────────────────────────────────────────────┘
 $('itMailB').addEventListener('click',checkMail);
 (async()=>{try{MC=await window.claude?.use?.('mcp')}catch(e){MC=null}})();
 let tries=0;const iv=setInterval(()=>{if(dbRef){clearInterval(iv);dbRef.doc('plan/spendsync').onSnapshot(sn=>{if(sn.metadata&&sn.metadata.fromCache&&!sn.exists)return;LOG=sn.exists?JSON.parse(JSON.stringify(sn.data())):{days:{}};if(!LOG.days)LOG.days={};renderItems()},()=>{})}else if(++tries>120)clearInterval(iv)},500);

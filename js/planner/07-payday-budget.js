@@ -1,5 +1,25 @@
-// Money > Payday budget, Today > Payday check-ins, credit cards, set-aside fund, bills checklist, Free cash weeks.
-// ---- What's left each payday ----
+// ╔═ 07 · Payday budget and what each payday pays ═══════════════════════════════╗
+// ║ Views: Money > Payday budget (#cutoff), Credit cards (#cards); Today >       ║
+// ║ Payday check-ins (#checkin), Free cash (#week)                               ║
+// ╟──────────────────────────────────────────────────────────────────────────────╢
+// ║ Words used in this file:                                                     ║
+// ║ - Two paydays a month: "a" mid-month (amount E.cut.pay5) and "b" month-end   ║
+// ║   (E.cut.pay20). A line is paid on a, b or split "s".                        ║
+// ║ - Ticked (cutOn): paid from the payday. Unticked: comes out of free cash.    ║
+// ║ - Set-aside fund (E.cut.fund = "bal" | "even" | "off"): all ticked bills go  ║
+// ║   into one fund that both paydays top up.                                    ║
+// ║ - Direct: the house share to Mom goes straight from the payday.              ║
+// ║ - Net Cash (E.cut.nc): an allowance, half from each payday.                  ║
+// ║ - Free cash: what is left of a payday after all of that.                     ║
+// ╟──────────────────────────────────────────────────────────────────────────────╢
+// ║ E.cut = {pay5, pay20, nc, svs ("p" by payday size | "h" half each), fund, on ║
+// ║ {lineId: ticked}, when {lineId: a|b|s}}                                      ║
+// ╚══════════════════════════════════════════════════════════════════════════════╝
+// ┌─ What's left each payday (#cutoff) ──────────────────────────────────────────┐
+// │ cutRows(): every line plus Installments. buildCut() makes the rows once;     │
+// │ renderCut() fills them and then redraws the rest of this file: check-ins,    │
+// │ fund, bills, weeks and cards.                                                │
+// └──────────────────────────────────────────────────────────────────────────────┘
 const CUT_DEF={loan:'a',water:'a',life:'a',mob:'a',net:'b',elec:'b',inst:'b'};
 function cutInit(){const c=E.cut&&typeof E.cut==='object'?E.cut:{};E.cut={pay5:isFinite(c.pay5)?+c.pay5:39000,pay20:isFinite(c.pay20)?+c.pay20:33500,nc:isFinite(c.nc)?+c.nc:0,svs:c.svs==='h'?'h':'p',fund:['off','even','bal'].includes(c.fund)?c.fund:'bal',when:{...(c.when||{})},on:c.on&&typeof c.on==='object'?{...c.on}:null}}
 cutInit();
@@ -36,7 +56,11 @@ function renderCut(){
  $('cWarn').textContent=[lo[1]<0?`The ${lo[0]} can't cover its bills, savings and half of Net Cash: it's ${peso(-lo[1])} short. ${fs?'Lower the savings rate or a bill.':`Move a bill to the ${lo[2]}, or split it.`}`:(!fs&&Math.abs(res.a-res.b)>3000?`The ${lo[0]} leaves ${peso(lo[3]-lo[1])} less than the ${lo[2]}. Moving a bill to the ${lo[2]} evens them out.`:''),nc&&trk>nc?`The unticked lines plan ${peso(trk)} a month, ${peso(trk-nc)} more than Net Cash. Either lower them or raise Net Cash.`:''].filter(Boolean).join(' ');
 }
 const cutSave=()=>{saveE();render()};
-// ---- payday check-ins ----
+// ┌─ Payday check-ins (#checkin) ────────────────────────────────────────────────┐
+// │ E.chk[paydayId] = {r received, s to savings, m to Mom, f to the fund}. A     │
+// │ blank box means "as planned". ckPlan() gets the plan per payday from         │
+// │ mcData() (08). The Dec 2026 trial paydays borrow Dec 2027's plan.            │
+// └──────────────────────────────────────────────────────────────────────────────┘
 if(!E.chk||typeof E.chk!=='object')E.chk={};
 const ckId=k=>CK[+k].id;
 const ckPl=(P,k)=>{const x=P[CK[+k].pk],c=CK[+k];if(!x||!c.pre||!cutOn('inst'))return x;
@@ -72,7 +96,12 @@ function renderCk(){
  $('ckSum').innerHTML=`<div><b>${logged}</b><span>of ${nRows} paydays logged</span></div>`+tile('sv','moved to savings')+tile('mom','sent to Mom for the house')+tile('fund',fm?'put in the set-aside fund':'paid in bills')+tile('free','free cash, from paydays with take-home logged')+(cnt.free&&cnt.free>Math.min(cnt.sv,cnt.fund,cnt.mom)?'<p class="note" style="grid-column:1/-1;margin:0">Free cash uses the plan for any box you left blank on those paydays.</p>':'');
 }
 
-// ---- credit cards: clean start ----
+// ┌─ Credit cards (#cards) ──────────────────────────────────────────────────────┐
+// │ CCS: each card's statement day sd and due(y, m). ccBy(): pay 2 working days  │
+// │ before the due date. E.cc = {mode, b: {card: {s statement, u charges since   │
+// │ the statement}}, acct}. Also tags statement / due / pay days in the weekly   │
+// │ calendar.                                                                    │
+// └──────────────────────────────────────────────────────────────────────────────┘
 if(!E.cc||typeof E.cc!=='object')E.cc={};
 // statement around sd of each month; due: UB the 28th of the same month, RCBC the 4th of the next month (from the Dec 2026 e-statements)
 const CCS=[{id:'ub',n:'UnionBank Cashback Platinum',sh:'UB',sd:10,due:(y,m)=>new Date(y,m,28),dl:'the 28th, same month'},{id:'rc',n:'RCBC Hexagon',sh:'RCBC',sd:9,due:(y,m)=>new Date(y,m+1,4),dl:'the 4th of the next month'}];
@@ -115,7 +144,10 @@ ${fromSav?`<div class="pdl"><span>RCBC savings after</span><span>${peso(rb-fromS
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.ccf){const [c,f]=t.dataset.ccf.split('.'),b={...(E.cc.b||{})};b[c]={...(b[c]||{})};if(t.value==='')delete b[c][f];else b[c][f]=Math.max(0,+t.value||0);E.cc={...E.cc,b};saveE();renderCC();return}
  if(t.id==='ccAcct'){E.cc={...E.cc,acct:t.value===''?0:Math.max(0,+t.value||0)};saveE();renderCC()}});
 document.addEventListener('click',e=>{const b=e.target.closest('#ccPay button[data-ccp]');if(!b)return;E.cc={...E.cc,mode:b.dataset.ccp};saveE();renderCC();$('wkGrid').innerHTML='';renderWk()});
-// ---- what the set-aside fund covers ----
+// ┌─ What the set-aside fund covers (#fundBox) ──────────────────────────────────┐
+// │ Hidden when fund mode is "off". Lists what goes in (bills, installments,     │
+// │ subscriptions, sinking pots) and what doesn't.                               │
+// └──────────────────────────────────────────────────────────────────────────────┘
 function renderFund(){
  const box=$('fundBox');if(!box)return;const fm=fundMode();box.style.display=fm==='off'?'none':'';if(fm==='off')return;
  const o=OPTS.find(x=>x.id===E.opt)||OPTS[0],p=plan(o),rows=cutRows();
@@ -140,7 +172,10 @@ function renderFund(){
  $('fbOut').innerHTML=out.map(x=>R(x,' out')).join('');
  const d=mcData();$('fbM').innerHTML=MN.map((m,i)=>{const a=d[i*2],b=d[i*2+1],fa=a.seg[0]+a.seg[1]-(a.dir||0),fb=b.seg[0]+b.seg[1]-(b.dir||0);return `<div><b>${m}</b>${peso(fa)} · ${peso(fb)}</div>`}).join('');
 }
-// ---- bills checklist, per month ----
+// ┌─ Bills checklist, per month ─────────────────────────────────────────────────┐
+// │ E.paid["YYYY-MM"][itemId] = true. Split bills get a tick per payday          │
+// │ (itemId.a / itemId.b). Meralco and water are split by account.               │
+// └──────────────────────────────────────────────────────────────────────────────┘
 if(!E.paid||typeof E.paid!=='object')E.paid={};
 let blM=null;
 function blItems(y,m){const rows=cutRows().filter(r=>cutOn(r.id)&&r.v&&!['tech','ppl','travel','style'].includes(r.id)),it=[];
@@ -163,7 +198,14 @@ function renderBills(){
 }
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.bl)return;const [k,id]=t.dataset.bl.split('|'),o={...(E.paid[k]||{})};if(t.checked)o[id]=true;else delete o[id];E.paid={...E.paid,[k]:o};saveE();renderBills()});
 document.addEventListener('click',e=>{const b=e.target.closest('#blPrev,#blNext');if(!b)return;let [y,m]=blM;m+=b.id==='blNext'?1:-1;if(m<0){m=11;y--}if(m>11){m=0;y++}blM=[y,m];renderBills()});
-// ---- free cash, week by week ----
+// ┌─ Free cash, week by week (#week) ────────────────────────────────────────────┐
+// │ E.spend["YYYY-MM-DD"] = what was spent that day from free cash (typed, or    │
+// │ the total of the logged items in 09).                                        │
+// │ Free cash = received - savings - Mom - fund - half of Net Cash, spread       │
+// │ evenly over the days until the next payday. Overspending in one week comes   │
+// │ out of the next.                                                             │
+// │ wkP: which payday period is shown (an index into CK).                        │
+// └──────────────────────────────────────────────────────────────────────────────┘
 if(!E.spend||typeof E.spend!=='object')E.spend={};
 const dk=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 let wkP=null;
@@ -193,6 +235,10 @@ function renderWk(){
  $('wkBarS').style.width=Math.min(100,free>0?spentAll/free*100:0)+'%';$('wkBarT').style.left=Math.min(100,free>0&&inP?budToDate/free*100:0)+'%';$('wkBarT').style.display=inP?'':'none';
  $('wkNote').textContent=inP?(spentAll>budToDate?`You're ${peso(spentAll-budToDate)} ahead of the even pace for today. The line marks where you'd be at an even pace.`:`You're ${peso(budToDate-spentAll)} under the even pace for today. The line marks where you'd be at an even pace.`):'Free cash comes from the payday check-in when you log one, otherwise from the plan.';
 }
+// ┌─ Inputs for this file ───────────────────────────────────────────────────────┐
+// │ Week arrows, day amounts, check-in boxes, tick boxes, a/b/split buttons,     │
+// │ fund mode, savings split, pay amounts and Net Cash.                          │
+// └──────────────────────────────────────────────────────────────────────────────┘
 document.addEventListener('click',e=>{const b=e.target.closest('#wkPrev,#wkNext');if(!b)return;wkP=Math.max(0,Math.min(CK.length-1,wkP+(b.id==='wkNext'?1:-1)));$('wkGrid').innerHTML='';renderWk()});
 document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.sp)return;const o={...E.spend};if(t.value==='')delete o[t.dataset.sp];else o[t.dataset.sp]=Math.max(0,+t.value||0);E.spend=o;saveE();renderWk()});
 document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.ckf)return;const k=t.closest('[data-ck]').dataset.ck,id=ckId(k),f=t.dataset.ckf,o={...(E.chk[id]||{})};if(t.value==='')delete o[f];else o[f]=Math.max(0,+t.value||0);E.chk={...E.chk,[id]:o};saveE();renderCk()});

@@ -1,11 +1,24 @@
-// Today view: what is left this payday, linked to the same purchases.
-// ---------- Today view and Life (movie log), linked to the same purchases ----------
+// ╔═ 10 · Today view ════════════════════════════════════════════════════════════╗
+// ║ View: Today > Today (#today)                                                 ║
+// ║                                                                              ║
+// ║ Opens a second { block, which closes at the end of 11-life-movies.js. That   ║
+// ║ lets 10 and 11 share goApp, isCinema and renderToday.                        ║
+// ╚══════════════════════════════════════════════════════════════════════════════╝
 {
+// ┌─ Jumping to other views ─────────────────────────────────────────────────────┐
+// │ goItem(day, id): opens a purchase in the Free cash list, in the right payday │
+// │ period.                                                                      │
+// └──────────────────────────────────────────────────────────────────────────────┘
 const goApp=(v,s)=>{if(window.APP)window.APP.go(v,s)};
 const periodOf=date=>CK.findIndex((x,i)=>x.d<=date&&(i===CK.length-1||CK[i+1].d>date));
 function goItem(d,id){const items=dayItems(d),j=items.findIndex(x=>x.id===id);const k=periodOf(new Date(d+'T12:00:00'));if(k<0)return goApp('today','week');
  wkP=k;renderWk();lastP=wkP;selDay=d;openIt=j>=0?d+'|'+j:null;showAll=false;renderItems();goApp('today','itList')}
 const isCinema=x=>!!x.mv||(x.b==='ent'&&/cinema|theat|snacktime|imax/i.test(String(x.src||'')));
+// ┌─ renderToday() ──────────────────────────────────────────────────────────────┐
+// │ Greeting, spent today, left this payday period (same sum as Free cash in     │
+// │ 07), a per-day pace, the next payday, the 6 latest purchases (cinema ones    │
+// │ open Life), and the last movie watched.                                      │
+// └──────────────────────────────────────────────────────────────────────────────┘
 function renderToday(){const el=$('tdLeft');if(!el)return;const today=new Date(new Date().toDateString()),tk=dk(today);
  $('tdD').textContent=today.toLocaleDateString('en-PH',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
  const h=new Date().getHours();$('tdH').textContent=h<12?'Good morning':h<18?'Good afternoon':'Good evening';
@@ -33,4 +46,6 @@ function renderToday(){const el=$('tdLeft');if(!el)return;const today=new Date(n
  // life card
  const es=lifeEntries().list,y=String(today.getFullYear()),ly=es.filter(e=>e.d.slice(0,4)===y),last=es[0];
  $('tdLife').innerHTML=last?`<div class="tdpost">${posterHtml(last,`data-golife="${esc(last.id)}"`)}<div><span class="lbl2">Last watched</span><h4 style="margin:6px 0 2px;font-size:20px;font-weight:600;letter-spacing:-.02em">${esc(last.title)}</h4><div class="lfmeta">${dLbl(last.d)} · ${esc(last.br)}${last.tix===1?' · Solo':` · ${last.tix} tickets`}</div>${starHtml(last.id)}</div></div><p class="note">${ly.length?`${ly.length} movie${ly.length>1?'s':''} in ${y}, ${peso(ly.reduce((t,e)=>t+e.paid,0)).replace(/\.00$/,'')} including snacks.`:`No movies logged in ${y} yet.`}</p>`:'<p class="note" style="margin:0">No movies yet.</p>'}
-// ---------- Life: movie log ----------
+// ┌─ Continues in 11-life-movies.js ─────────────────────────────────────────────┐
+// │ data/movies.js loads in between (MV0, MVC0, POSTERS).                        │
+// └──────────────────────────────────────────────────────────────────────────────┘

@@ -37,6 +37,12 @@ data/
 posters/                   movie poster images
 ```
 
+## Reading the code
+
+Each JS file starts with a double-line box (`╔═ ... ═╗`): the view and sections it draws, the
+shared names it defines, and where its data is saved. Single-line boxes (`┌─ ... ─┐`) mark the
+parts inside a file. They are plain `//` comments; keep them up to date when the code changes.
+
 ## How the scripts load (read before moving code)
 
 The files in `js/planner/` and `data/` were one script, and they still share variables

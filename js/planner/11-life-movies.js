@@ -1,12 +1,35 @@
-// Life view: movie log, ratings, posters and the "which movie" sheet (plan/life).
+// ╔═ 11 · Life: movie log ═══════════════════════════════════════════════════════╗
+// ║ View: Life > Movies (#life)                                                  ║
+// ║ Data: MV0 movies, MVC0 cinema counter charges, POSTERS bundled poster files  ║
+// ║ (posters/), all from data/movies.js                                          ║
+// ╟──────────────────────────────────────────────────────────────────────────────╢
+// ║ LIFE is the database doc plan/life:                                          ║
+// ║   rate   {entryId: 1-5 stars}                                                ║
+// ║   poster {title: {id, url, kb}}, your uploaded posters                       ║
+// ║   ident  {chargeKey: {title, tix, kind, with}}, counter charges you named    ║
+// ║   queue  {title: {title, y, at}}, posters waiting for a TMDB lookup          ║
+// ║                                                                              ║
+// ║ Title keys are norm(title): lower case, letters and digits only.             ║
+// ╟──────────────────────────────────────────────────────────────────────────────╢
+// ║ The last two } lines close the blocks opened in 10 and 09.                   ║
+// ╚══════════════════════════════════════════════════════════════════════════════╝
 let LIFE={rate:{},poster:{}},lfYr=null,lfView=(()=>{try{return localStorage.getItem('lfView')||'grid'}catch(e){return'grid'}})(),pupKey=null,ASSETS;
 (async()=>{try{ASSETS=await window.claude?.use?.('assets')}catch(e){ASSETS=null}})();
+// ┌─ Posters ────────────────────────────────────────────────────────────────────┐
+// │ pSrc(title): your uploaded poster, else the bundled file, else none (a       │
+// │ coloured tile from pHue).                                                    │
+// └──────────────────────────────────────────────────────────────────────────────┘
 const pSrc=t=>{const k=norm(t),c=(LIFE.poster||{})[k];if(c&&c.id)return /^\/_blob\//.test(c.url||'')?c.url:'/_blob/'+encodeURIComponent(c.id);return POSTERS[k]||''};
 const pHue=t=>{let h=0;for(const ch of norm(t))h=(h*31+ch.charCodeAt(0))%360;return h};
 const posterHtml=(e,attr)=>{const src=pSrc(e.title),h=pHue(e.title);return `<button type="button" class="pimg" ${attr} aria-label="${esc(e.title)}">`+(src?`<img src="${esc(src)}" alt="" loading="lazy" decoding="async">`:`<span class="ptc" style="background:linear-gradient(160deg,hsl(${h} 16% 30%),hsl(${(h+40)%360} 20% 13%))"><b>${esc(e.title)}</b><span>${esc((e.br||'').replace(/\s*\(.*\)/,''))} · ${e.d.slice(0,4)}</span></span>`)+`</button>`};
 const lfMsg=t=>{const m=$('lfMsg');if(m)m.textContent=t||''};
 const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const dDiff=(a,b)=>Math.abs((new Date(a+'T12:00:00')-new Date(b+'T12:00:00'))/864e5);
+// ┌─ lifeEntries(): one movie list from three places ────────────────────────────┐
+// │ MV0 + movie tickets found in the daily log (items with mv) + counter charges │
+// │ you named. Cinema charges with no movie yet stay in cc. The same movie       │
+// │ within a day is merged; nth counts rewatches.                                │
+// └──────────────────────────────────────────────────────────────────────────────┘
 function lifeEntries(){const list=MV0.map(r=>({...r,id:'r'+r.d+r.t.replace(':','')}));const cc=MVC0.map(c=>({...c}));
  for(const d of Object.keys(LOG.days||{}))for(const x of dayItems(d)){
   if(x.mv){const mv=x.mv;let sd=d,st='';const s=String(mv.show||''),iso=s.match(/(\d{4}-\d\d-\d\d)(?:[ T](\d\d?:\d\d))?/);
@@ -24,6 +47,10 @@ function lifeEntries(){const list=MV0.map(r=>({...r,id:'r'+r.d+r.t.replace(':','
 const ccKey=c=>c.d+'|'+Math.round(c.paid)+'|'+norm(c.m);
 const starHtml=id=>{const r=+(LIFE.rate||{})[id]||0;return `<div class="lfst" role="group" aria-label="Your rating">${[1,2,3,4,5].map(n=>`<button type="button" data-lfr="${esc(id)}|${n}" class="${n<=r?'on':''}" aria-label="${n} star${n>1?'s':''}" aria-pressed="${n<=r}">★</button>`).join('')}</div>`};
 const ENT=()=>TX.c.indexOf('Entertainment & events');
+// ┌─ renderLife() ───────────────────────────────────────────────────────────────┐
+// │ Year tabs, four stat cards, the list or the poster grid (localStorage        │
+// │ "lfView"), monthly spend vs the Entertainment line, and the counter charges. │
+// └──────────────────────────────────────────────────────────────────────────────┘
 function renderLife(){const box=$('lfList');if(!box)return;const {list,cc}=lifeEntries();
  const years=[...new Set([...list,...cc].map(e=>e.d.slice(0,4)))].sort().reverse();if(!lfYr||(lfYr!=='all'&&!years.includes(lfYr)))lfYr=years[0]||'all';
  $('lfY').innerHTML=years.slice(0,3).map(y=>`<button type="button" data-lfy="${y}" class="${lfYr===y?'on':''}">${y}</button>`).join('')+`<button type="button" data-lfy="all" class="${lfYr==='all'?'on':''}">All</button>`;
@@ -60,6 +87,10 @@ function renderLife(){const box=$('lfList');if(!box)return;const {list,cc}=lifeE
   $('lfBM').innerHTML=MN.map(m=>`<span>${m[0]}</span>`).join('');
   $('lfBN').textContent=`Tickets, snacks and counter charges. The dashed line is the ${P(bud)} Entertainment budget; ${over?`${over} month${over>1?'s':''} went over (red).`:'no month went over.'}`}
  $('lfCC').innerHTML=C1.length?C1.map(c=>`<button type="button" class="ccr" data-cci="${esc(c.key)}"><span>${esc(c.m)}<small>${dLbl(c.d)}${+c.d.slice(0,4)!==now.getFullYear()?', '+c.d.slice(0,4):''}${c.note?' · '+esc(c.note):''}</small>${/snack/i.test(c.m+c.note)?'':'<em>Add the movie</em>'}</span><span>${P(c.paid)}</span></button>`).join(''):'<p class="note" style="margin:0">None.</p>'}
+// ┌─ Clicks ─────────────────────────────────────────────────────────────────────┐
+// │ Open in Money or History, stars, year and view, poster queue, upload or      │
+// │ remove a poster, open the sheet.                                             │
+// └──────────────────────────────────────────────────────────────────────────────┘
 document.addEventListener('click',e=>{let b;
  if(b=e.target.closest('[data-goit]')){const [d,id]=b.dataset.goit.split('|');goItem(d,id);return}
  if(b=e.target.closest('[data-golife]')){const id=b.dataset.golife,{list}=lifeEntries(),hit=list.find(x=>x.id===id||(x.ref&&x.ref.id===id));if(hit&&lfYr!=='all'&&hit.d.slice(0,4)!==lfYr){lfYr=hit.d.slice(0,4);renderLife()}if(hit&&lfView!=='list'){lfView='list';renderLife()}goApp('life',hit?'lf-'+hit.id:'life');if(hit)setTimeout(()=>{const r=$('lf-'+hit.id);if(r){r.classList.remove('flash');void r.offsetWidth;r.classList.add('flash')}},350);return}
@@ -74,6 +105,9 @@ document.addEventListener('click',e=>{let b;
  if(b=e.target.closest('[data-lfh]')){const [y,m]=b.dataset.lfh.split('-');yr=y;HY.f={c:ENT(),g:null,m:+m-1};HY.all=false;hist2();goApp('money','hBd');return}
  if(b=e.target.closest('[data-lfr]')){const [id,n]=b.dataset.lfr.split('|');const r={...(LIFE.rate||{})};if(+r[id]===+n)delete r[id];else r[id]=+n;LIFE={...LIFE,rate:r};renderLife();renderToday();
   saveLife()}});
+// ┌─ "Which movie" sheet ────────────────────────────────────────────────────────┐
+// │ Name a cinema counter charge. It is saved in LIFE.ident and becomes a movie. │
+// └──────────────────────────────────────────────────────────────────────────────┘
 let shKey=null,shKind='';
 function openSheet(k){const {cc,list}=lifeEntries(),c=cc.find(x=>x.key===k)||list.find(x=>x.ck===k),x=(LIFE.ident||{})[k]||{};if(!c)return;shKey=k;shKind=x.kind||'';
  $('lfShS').textContent=`${c.m||c.br} · ${dLbl(c.d)}, ${c.d.slice(0,4)} · ${peso(c.paid).replace(/\.00$/,'')}`;$('lfShT').value=x.title||'';$('lfShN').value=x.tix||'';$('lfShW').value=x.with||'';$('lfShR').hidden=!x.title;
@@ -86,6 +120,10 @@ $('lfShR').addEventListener('click',()=>{const id={...(LIFE.ident||{})};delete i
 $('lfShF').addEventListener('submit',e=>{e.preventDefault();const t=$('lfShT').value.trim().slice(0,80);if(!t){$('lfShT').focus();return}
  const v={title:t};const n=Math.round(+$('lfShN').value||0);if(n>0)v.tix=Math.min(20,n);if(shKind)v.kind=shKind;const w=$('lfShW').value.trim().slice(0,60);if(w)v.with=w;
  LIFE={...LIFE,ident:{...(LIFE.ident||{}),[shKey]:v}};saveLife();closeSheet();renderLife();renderToday();lfMsg(`${t} added to your movies. Use Add poster on its card for a poster.`)});
+// ┌─ Saving and poster uploads ──────────────────────────────────────────────────┐
+// │ Posters are shrunk to 400x600 JPEG and uploaded with                         │
+// │ window.claude.use("assets").                                                 │
+// └──────────────────────────────────────────────────────────────────────────────┘
 function saveLife(){if(dbRef)dbRef.doc('plan/life').set(JSON.parse(JSON.stringify(LIFE))).catch(()=>{})}
 // shrink a picked image to a 400×600 JPEG (about 40–80 KB) before it's stored
 async function shrink(file){const bm=await createImageBitmap(file),W=400,H=600,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
@@ -96,12 +134,19 @@ $('lfFile').addEventListener('change',async ev=>{const f=ev.target.files&&ev.tar
  try{const blob=await shrink(f),a=await ASSETS.upload(blob),k=norm(t),old=(LIFE.poster||{})[k];LIFE={...LIFE,poster:{...(LIFE.poster||{}),[k]:{id:a.id,url:a.url,kb:Math.round((a.sizeBytes||blob.size)/1024)}}};saveLife();renderLife();renderToday();
   if(old&&old.id&&old.id!==a.id)ASSETS.delete(old.id).catch(()=>{});lfMsg(`Poster added for ${t} (${Math.round((a.sizeBytes||blob.size)/1024)} KB).`)}
  catch(e){lfMsg(e&&e.message&&/unsupported/i.test(e.code||'')?e.message:"Couldn't add that picture. Try a JPEG or PNG.")}});
+// ┌─ Hooks into earlier code ────────────────────────────────────────────────────┐
+// │ itemRow() (09) gets a "See in Life" button for cinema items. renderItems()   │
+// │ is wrapped to also redraw Today and Life. Also: live sync of plan/life and   │
+// │ the first draw.                                                              │
+// └──────────────────────────────────────────────────────────────────────────────┘
 // Money -> Life: an open cinema purchase in "Where it went" links to its movie
 {const _ir=itemRow;itemRow=function(d,j,x){let h=_ir(d,j,x);if(isCinema(x)&&openIt===d+'|'+j)h=h.replace('<div class="itact">',`<div class="itact"><button type="button" data-golife="${esc(x.id)}">See in Life</button>`);return h}}
 {const _ri=renderItems;renderItems=function(){_ri.apply(this,arguments);try{renderToday()}catch(e){}try{renderLife()}catch(e){}}}
 addEventListener('appview',e=>{try{if(e.detail==='today')renderToday();if(e.detail==='life')renderLife()}catch(x){}});
 {let n=0;const iv=setInterval(()=>{if(dbRef){clearInterval(iv);dbRef.doc('plan/life').onSnapshot(sn=>{if(sn.metadata&&sn.metadata.fromCache&&!sn.exists)return;LIFE=sn.exists?JSON.parse(JSON.stringify(sn.data())):{rate:{},poster:{}};if(LIFE.queue)for(const k in LIFE.queue)if((LIFE.poster||{})[k]||POSTERS[k])delete LIFE.queue[k];if(!LIFE.rate)LIFE.rate={};if(!LIFE.poster)LIFE.poster={};try{renderLife();renderToday()}catch(e){}},()=>{})}else if(++n>120)clearInterval(iv)},500)}
 try{renderToday();renderLife()}catch(e){}
+// ┌─ End of the blocks opened in 10 and 09 ──────────────────────────────────────┐
+// └──────────────────────────────────────────────────────────────────────────────┘
 }
 
 }

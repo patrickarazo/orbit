@@ -1,5 +1,19 @@
-// Money > Where 2027 ends up, Savings > Net worth and Money health.
-// ---- Where 2027 ends up ----
+// ╔═ 06 · Year end, net worth, money health ═════════════════════════════════════╗
+// ║ Views: Money > Where 2027 ends up (#end); Savings > Net worth (#networth),   ║
+// ║ Money health (#health)                                                       ║
+// ╟──────────────────────────────────────────────────────────────────────────────╢
+// ║ - Where 2027 ends up: start balances + money in - money out, month by month  ║
+// ║ - Net worth: a balance sheet now and on Dec 31, 2027, with a monthly chart   ║
+// ║ - Money health: three summary tiles, emergency fund, everyday spending, tech ║
+// ║                                                                              ║
+// ║ renderEnd(), renderNW() and renderHealth() are called from render().         ║
+// ╚══════════════════════════════════════════════════════════════════════════════╝
+// ┌─ Where 2027 ends up (#end) ──────────────────────────────────────────────────┐
+// │ endItems(): every item, each with a monthly series m[12]. Unticking hides it │
+// │ from the totals. Unticked items are kept in E.end; the income switches reuse │
+// │ I.thirOn and the others.                                                     │
+// │ renderEnd(): month-end balances, kept in NWB for the net worth chart.        │
+// └──────────────────────────────────────────────────────────────────────────────┘
 if(!E.end||typeof E.end!=='object')E.end={};
 const offE=k=>!!E.end[k];
 function endItems(){
@@ -53,6 +67,11 @@ function renderEnd(){
  $('yNote').textContent=`Red months end below what you started with. The change is ${peso(sv12)} set aside on paydays${spare<0?`, minus ${peso(-spare)} where spending runs past your take-home`:`, plus ${peso(spare)} left over`}. Rent and credit card purchases aren't in the plan yet, so the real figure will be lower.`;
 }
 $('ebM').innerHTML=MO.map(m=>`<span>${m}</span>`).join('');
+// ┌─ Net worth series ───────────────────────────────────────────────────────────┐
+// │ nwSeries(): 13 points, Jan 1 then each month end. The house is left out,     │
+// │ counted as your share or counted whole (E.nwH = "out" / "share" / "full").   │
+// │ House value E.nwHV defaults to the loan amount; gadgets are E.nwG.           │
+// └──────────────────────────────────────────────────────────────────────────────┘
 let NWB=null;
 function nwSeries(){
  if(!NWB)return null;const mode=E.nwH||'out',hv=E.nwHV===undefined||E.nwHV===''||E.nwHV===null?LORIG:+E.nwHV||0,hs=(isFinite(+E.nwHS)&&E.nwHS!==undefined&&E.nwHS!==null&&E.nwHS!==''?+E.nwHS:Math.round((S.loan||0)/LP*100))/100,oth=(Array.isArray(E.nwG)&&E.nwG.length?E.nwG.reduce((t,x)=>t+(+x.v||0),0):+E.nwO||0);
@@ -61,6 +80,11 @@ function nwSeries(){
  const pt=k=>{const cash=k?NWB.bal[k-1]:NWB.start,lb=k?(sch[k-1]?sch[k-1].b:0):LB;const a={cash,oth,house:hv*f},l={mini:mini(k),loan:lb*f};const A=a.cash+a.oth+a.house,Lb=l.mini+l.loan;return{a,l,A,L:Lb,n:A-Lb}};
  return{mode,f,hv,pts:Array.from({length:13},(_,k)=>pt(k))}}
 
+// ┌─ Money health (#health) ─────────────────────────────────────────────────────┐
+// │ Three tiles: kept for good, months covered if pay stopped, free to spend     │
+// │ after basics. Then the emergency fund (target steps down as installments     │
+// │ end), everyday spending vs 2026 pace, and tech in 2027.                      │
+// └──────────────────────────────────────────────────────────────────────────────┘
 function mhFree(k){const d=mcData(),a=d[2*k],b=d[2*k+1];return a&&b?a.inc+b.inc-a.tot-b.tot:0}
 function renderHealth(){if(!$('mhK'))return;const P=v=>(v<0?'−':'')+peso(Math.abs(v)),k=nowK(),kk=Math.min(k,11),ia=instArr();
  const sv=I.save||0,pay=I.pay||0,yr=sv*12,pots=(typeof POTS!=='undefined'?POTS:['tech','ppl','travel','style']).filter(id=>cutOn(id)).reduce((t,id)=>t+(S[id]||0),0);
@@ -107,6 +131,10 @@ function renderHealth(){if(!$('mhK'))return;const P=v=>(v<0?'−':'')+peso(Math.
 }
 document.addEventListener('click',e=>{const b=e.target.closest('#health [data-efb],#health [data-tp]');if(!b)return;
  if(b.dataset.efb!==undefined){E.efB=b.dataset.efb==='1';saveE();render()}else set('tech',+b.dataset.tp)});
+// ┌─ Net worth section (#networth) ──────────────────────────────────────────────┐
+// │ Current / non-current assets and liabilities, the bars, and the line chart   │
+// │ with hover.                                                                  │
+// └──────────────────────────────────────────────────────────────────────────────┘
 function renderNW(){
  const d=nwSeries();if(!d||!$('nwS'))return;const p0=d.pts[0],pe=d.pts[12],sg=v=>(v<0?'−':'')+peso(Math.abs(v));
  $('nwEA').textContent=peso(p0.A);$('nwEL').textContent=peso(p0.L);$('nwEN').textContent=sg(p0.n);$('nwEN').classList.toggle('neg',p0.n<0);$('nwEE').innerHTML=`Dec 31, 2027: <b>${sg(pe.n)}</b> · ${pe.n>=p0.n?'up':'down'} ${peso(Math.abs(pe.n-p0.n))}`;
@@ -146,6 +174,10 @@ function renderNW(){
   t.style.display='block';const R=$('nwC').getBoundingClientRect(),tw=t.offsetWidth;let x=ev.clientX-R.left+16;if(x+tw>R.width)x=ev.clientX-R.left-tw-16;t.style.left=Math.max(0,x)+'px';t.style.top='8px'};
  sv.onmouseleave=()=>{$('nwT').style.display='none';$('nwX').style.display='none';$('nwD').style.display='none'};
 }
+// ┌─ Gadget resale estimates ────────────────────────────────────────────────────┐
+// │ Asks Claude (window.claude.use("sample")) for a low-end resale price for     │
+// │ each gadget you list. The answer goes into E.nwG[j].v with a note.           │
+// └──────────────────────────────────────────────────────────────────────────────┘
 let SMP=null;const GBUSY={};
 (async()=>{try{SMP=await claude.use('sample')}catch(e){SMP=null}if(SMP&&$('nwGL')){$('nwGL').innerHTML='';renderGad()}})();
 async function estGad(j){const g=(E.nwG||[])[j];if(!SMP||!g||!(g.n||'').trim()||GBUSY[j])return;GBUSY[j]=1;$('nwGL').innerHTML='';renderGad();
@@ -156,6 +188,8 @@ async function estGad(j){const g=(E.nwG||[])[j];if(!SMP||!g||!(g.n||'').trim()||
  delete GBUSY[j];$('nwGL').innerHTML='';render()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ge]');if(b)estGad(+b.dataset.ge)});
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.gn===undefined)return;const j=+t.dataset.gn,g=(E.nwG||[])[j];if(g&&(g.n||'').trim()&&!(+g.v>0))estGad(j)});
+// ┌─ Net worth inputs ───────────────────────────────────────────────────────────┐
+// └──────────────────────────────────────────────────────────────────────────────┘
 function setFold(){const d=document.querySelector('.setg');if(!d||d.dataset.init)return;d.dataset.init=1;try{d.open=!!JSON.parse(localStorage.getItem('nwOpen')||'{}').set}catch(e){}}
 function renderGad(){const g=Array.isArray(E.nwG)?E.nwG:[],el=$('nwGL');if(!el)return;const foc=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#nwGL');
  if(!foc||el.children.length!==g.length)el.innerHTML=g.map((x,j)=>`<div class="gdr"><input type="text" data-gn="${j}" value="${esc(x.n||'')}" placeholder="Item, e.g. iPhone 15 Pro 256GB" aria-label="Item ${j+1} name"><span class="pin"><input type="number" inputmode="numeric" min="0" step="500" data-gv="${j}" value="${+x.v||''}" placeholder="Value" aria-label="Item ${j+1} value"></span><button type="button" class="gest" data-ge="${j}"${SMP?'':' hidden'}>${GBUSY[j]?'Estimating…':'Estimate'}</button><button type="button" class="lsx" data-gx="${j}" aria-label="Remove item ${j+1}">×</button>${x.note?`<small>${esc(x.note)}</small>`:''}</div>`).join('')}
@@ -165,6 +199,8 @@ document.addEventListener('toggle',e=>{const t=e.target;if(!t.dataset||!t.datase
 document.addEventListener('click',e=>{const b=e.target.closest('[data-nwh]');if(!b)return;E.nwH=b.dataset.nwh;saveE();render()});
 document.addEventListener('input',e=>{const t=e.target,m={nwHV:'nwHV',nwHS:'nwHS'};if(!m[t.id])return;E[m[t.id]]=t.value===''?'':Math.max(0,+t.value||0);saveE();render()});
 addEventListener('resize',()=>{try{renderNW()}catch(e){}});
+// ┌─ Where 2027 ends up: ticking items, then the first build ────────────────────┐
+// └──────────────────────────────────────────────────────────────────────────────┘
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.end)return;
  if(t.dataset.flag){I[t.dataset.flag]=t.checked;saveI()}else{const n={...E.end};if(t.checked)delete n[t.dataset.end];else n[t.dataset.end]=true;E.end=n;saveE()}
  render()});

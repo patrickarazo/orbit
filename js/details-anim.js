@@ -1,4 +1,8 @@
-// Smooth open/close for the fold-out groups (details.bsg).
+// ╔═ details-anim.js · fold-out animation ═══════════════════════════════════════╗
+// ║ Runs last. Smooth open and close for fold-out groups: <details class="bsg">  ║
+// ║ with a <div class="bsb"> body, as in Net worth. Skipped when the system asks ║
+// ║ for reduced motion.                                                          ║
+// ╚══════════════════════════════════════════════════════════════════════════════╝
 document.addEventListener('click',e=>{const sm=e.target.closest('details.bsg>summary');if(!sm)return;const d=sm.parentElement,b=d.querySelector(':scope>.bsb');
  if(!b||matchMedia('(prefers-reduced-motion: reduce)').matches)return;e.preventDefault();
  const ease='cubic-bezier(.45,0,.2,1)',run=d._anim,from=run?b.offsetHeight:null;if(run){run.onfinish=null;run.cancel();d._anim=null}

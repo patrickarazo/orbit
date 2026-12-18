@@ -1,10 +1,38 @@
-// Savings > Loan and essentials, Loan payoff, installment options (E, saved under budget2027.loan.v1).
+// ╔═ 04 · Loan, emergency fund, installments ════════════════════════════════════╗
+// ║ Views: Savings > Loan and essentials (#loan), Loan payoff (#amort); Money >  ║
+// ║ Installments (#inst)                                                         ║
+// ╟──────────────────────────────────────────────────────────────────────────────╢
+// ║ Defines E, the settings object for everything that is not a budget line or   ║
+// ║ income. Saved in localStorage "budget2027.loan.v1" and in plan/main. Later   ║
+// ║ files add their own parts:                                                   ║
+// ║   E.cut payday budget, E.chk check-ins, E.cc cards, E.paid bills, E.spend    ║
+// ║   daily spend (all 07), E.end (06), E.nw* net worth (06)                     ║
+// ║                                                                              ║
+// ║ saveE(): save E here and to the database. Call it after any change to E.     ║
+// ╟──────────────────────────────────────────────────────────────────────────────╢
+// ║ Loan:     LB balance, LR monthly rate (6.25% a year), LP payment. amSched()  ║
+// ║           gives the payment schedule with extra payments and lump sums.      ║
+// ║ Savings:  efTarget() = the next 6 months of essentials plus installments.    ║
+// ║           hexV() = the Hexagon minimum kept in RCBC (default ₱100,000), not  ║
+// ║           counted as emergency money.                                        ║
+// ║ Laptop:   OPTS options; plan(o) gives 24 months of Mac mini and MacBook      ║
+// ║           payments.                                                          ║
+// ╚══════════════════════════════════════════════════════════════════════════════╝
 const EK='budget2027.loan.v1';
 const E0={ess:{loan:true,net:true,elec:true,water:true,mob:true,life:true,groc:true,health:true},rcbc:300000,td:50000,own:0,lump:0,extra:0};
 let E=JSON.parse(JSON.stringify(E0));
 try{const s=JSON.parse(localStorage.getItem(EK)||'null');if(s){if(typeof s.opt==='string')E.opt=s.opt;if(typeof s.nwH==='string')E.nwH=s.nwH;for(const k of['rcbc','td','own','lump','extra','mini','miniLeft','sfT','hex','nwHV','nwHS','nwO'])if(k in s)E[k]=+s[k]||0;if(s.ess&&typeof s.ess==='object')E.ess={...s.ess};if(s.end&&typeof s.end==='object')E.end={...s.end};if(s.cut&&typeof s.cut==='object')E.cut=s.cut;if(s.chk&&typeof s.chk==='object')E.chk=s.chk;if(s.spend&&typeof s.spend==='object')E.spend=s.spend;if(s.cc&&typeof s.cc==='object')E.cc=s.cc;if(s.paid&&typeof s.paid==='object')E.paid=s.paid;if(Array.isArray(s.lumps))E.lumps=s.lumps;if(Array.isArray(s.nwG))E.nwG=s.nwG}}catch(e){}
 // every E change also goes to the database (savePlan is defined further down; before then it's skipped)
 const saveE=()=>{try{localStorage.setItem(EK,JSON.stringify(E))}catch(e){}try{savePlan()}catch(e){}};
+// ┌─ Lump sums and the emergency fund target ────────────────────────────────────┐
+// │ lumps(): loan lump sums [{a amount, m month number from Jan 2027}].          │
+// │ EVD: the "basics" groups (food, getting around, health).                     │
+// │ essM(): ticked essentials a month. mandM(k): must-pays in month k            │
+// │ (essentials + installments, + basics if E.efB). efTarget(k, n): must-pays    │
+// │ for n months from month k.                                                   │
+// │ nowK(): months since Jan 2027 (0 before then). tdNext(): next time-deposit   │
+// │ roll date.                                                                   │
+// └──────────────────────────────────────────────────────────────────────────────┘
 function lumps(){if(!Array.isArray(E.lumps)){E.lumps=E.lump>0?[{a:+E.lump,m:1}]:[];E.lump=0}return E.lumps.filter(x=>+x.a>0)}
 const lump27=()=>lumps().filter(x=>+x.m<=12).reduce((t,x)=>t+(+x.a),0);
 const hexV=()=>isFinite(E.hex)&&E.hex!==undefined?+E.hex:100000;
@@ -18,10 +46,18 @@ function efTarget(k=nowK(),n=6){const ia=instArr();let t=0;for(let j=k;j<k+n;j++
 function efHave(){return Math.max(0,(+E.rcbc||0)+(+E.td||0)+(+E.own||0)-hexV())}
 function tdNext(){const t=new Date(new Date().toDateString());let d=new Date(2026,11,23);while(d<t)d.setDate(d.getDate()+30);return d}
 const tdLbl=()=>{const d=tdNext();return MN[d.getMonth()]+' '+d.getDate()+(d.getFullYear()!==2027?', '+d.getFullYear():'')};
+// ┌─ Housing loan (Pag-IBIG) ────────────────────────────────────────────────────┐
+// │ Balance at the start of 2027, 6.25%, ₱15,910.82 a month. BASE = the as-is    │
+// │ payoff. The full payment goes to Pag-IBIG; S.loan is only your share of it.  │
+// └──────────────────────────────────────────────────────────────────────────────┘
 const LB=1060113.89,LR=0.0625/12,LP=15910.82;
 function amort(bal,pay){let m=0,int=0;while(bal>0.005&&m<600){const i=bal*LR;int+=i;bal=bal+i-pay;m++}return{m,int}}
 const BASE=amort(LB,LP);
 const ym=m=>{const d=new Date(2027,0+m-1,1);return d.toLocaleString('en-US',{month:'short',year:'numeric'})};
+// ┌─ Loan and essentials section ────────────────────────────────────────────────┐
+// │ Essentials checkboxes and lump-sum presets are built once. renderLoan()      │
+// │ fills the emergency-fund meter and the payoff figures.                       │
+// └──────────────────────────────────────────────────────────────────────────────┘
 $('eList').innerHTML=L.map(l=>`<label class="chk"><input type="checkbox" id="e-${l.id}"><span>${l.n}</span><span id="ev-${l.id}"></span></label>`).join('');
 $('pPre').innerHTML=[[0,1,0,'None'],[100000,1,0,'₱100k in Jan'],[100000,12,0,'₱100k in Dec'],[0,1,5000,'+₱5k a month']].map(([a,m,b,n])=>`<button type="button" data-pl="${a}" data-pm="${m}" data-pe="${b}">${n}</button>`).join('');
 function renderLoan(){
@@ -46,7 +82,12 @@ function renderLoan(){
  if(typeof renderAm==='function')try{renderAm()}catch(e){console.error(e)}
 }
 
-// ---- loan amortization ----
+// ┌─ Loan payoff chart (#amort) ─────────────────────────────────────────────────┐
+// │ amSched(balance, payment, lumps): one row a month {m, i interest, p          │
+// │ principal, l lump, b balance after}.                                         │
+// │ renderAm(): balance line (dashed = as is), yearly principal/interest bars,   │
+// │ hover tooltips. Redraws on resize.                                           │
+// └──────────────────────────────────────────────────────────────────────────────┘
 const LORIG=1458000,LSTART=new Date(2023,1,16);
 function amSched(bal,pay,ls){ls=ls||[];const r=[];let m=0;while(bal>0.005&&m<600){let l=0;for(const x of ls)if(+x.m===m+1)l+=+x.a||0;l=Math.min(l,bal);bal-=l;const i=bal*LR,pp=Math.min(bal,Math.max(0,pay-i));bal-=pp;r.push({m:m+1,i,p:pp,l,b:bal});m++;if(bal<=0.005)break}return r}
 const amDate=m=>new Date(2027,m-1,1),amLbl=m=>{const d=amDate(m);return MN[d.getMonth()]+' '+d.getFullYear()};
@@ -97,6 +138,10 @@ addEventListener('resize',()=>renderAm());
 document.addEventListener('change',e=>{const t=e.target;if(t.id&&t.id.startsWith('e-')){E.ess={...E.ess,[t.id.slice(2)]:t.checked};saveE();render()}});
 document.addEventListener('input',e=>{const t=e.target,m={bRcbc:'rcbc',bTd:'td',bOwn:'own',pExtra:'extra'};if(m[t.id]){E[m[t.id]]=Math.max(0,+t.value||0);saveE();render()}});
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-pl]');if(b){E.lump=0;E.lumps=+b.dataset.pl?[{a:+b.dataset.pl,m:+b.dataset.pm}]:[];E.extra=+b.dataset.pe;$('lsList').innerHTML='';saveE();render()}});
+// ┌─ Lump sums list ─────────────────────────────────────────────────────────────┐
+// │ Each lump sum shows what it saves on its own: the schedule is run once with  │
+// │ it and once without.                                                         │
+// └──────────────────────────────────────────────────────────────────────────────┘
 function renderLs(){
  lumps();const ls=E.lumps,el=$('lsList'),foc=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#lsList');
  const opts=Array.from({length:84},(_,k)=>k+1);
@@ -112,6 +157,12 @@ document.addEventListener('click',e=>{const a=e.target.closest('#lsAdd,[data-lsx
 document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.lsa===undefined)return;lumps();const j=+t.dataset.lsa;E.lumps=E.lumps.map((x,k)=>k===j?{...x,a:Math.max(0,+t.value||0)}:x);saveE();render()});
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||(t.dataset.lsmo===undefined&&t.dataset.lsy===undefined))return;lumps();const j=+(t.dataset.lsmo??t.dataset.lsy),r=t.closest('.lsr'),mo=+r.querySelector('[data-lsmo]').value,y=+r.querySelector('[data-lsy]').value;E.lumps=E.lumps.map((x,k)=>k===j?{...x,m:(y-2027)*12+mo+1}:x);saveE();render()});
 
+// ┌─ Installments: laptop options (#inst) ───────────────────────────────────────┐
+// │ Each option: price, and either term (months at 0%) with a start month, or    │
+// │ cash:true. start "after" waits until the Mac mini installment ends.          │
+// │ E.mini / E.miniLeft: the Mac mini payment and payments left.                 │
+// │ plan(o) -> {mini[24], mb[24], st, ml}: monthly amounts from Jan 2027.        │
+// └──────────────────────────────────────────────────────────────────────────────┘
 const OPTS=[
 {id:'none',n:'No new laptop',d:'Keep using what you have',price:0},
 {id:'a13-12',n:'13" M5 512GB, 12 months',d:'Starts Jan 2027 · 0%',price:83490,term:12,start:0},

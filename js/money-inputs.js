@@ -1,5 +1,19 @@
-// Money fields: show 12,345.67 when not editing, raw digits while typing. Loaded in <head>.
-// money inputs: shown as 12,345.67 when not being edited, raw while typing; .value always reads without commas
+// ╔═ money-inputs.js · money field formatting ═══════════════════════════════════╗
+// ║ Runs first, from <head>, before anything else on the page.                   ║
+// ║                                                                              ║
+// ║ Turns every <input type="number"> (except #nwHS and #mLeft) into a text      ║
+// ║ field that shows 12,345.67 when you are not in it and plain digits while you ║
+// ║ type.                                                                        ║
+// ║                                                                              ║
+// ║ It also patches HTMLInputElement.value, so reading .value on a money field   ║
+// ║ always gives the number without commas. The rest of the code never has to    ║
+// ║ strip commas itself.                                                         ║
+// ╟──────────────────────────────────────────────────────────────────────────────╢
+// ║ Defines:  window.MFMT(n), which formats a number as 12,345.67                ║
+// ║ How:      a MutationObserver converts fields as they appear; focusin and     ║
+// ║           focusout swap between raw and formatted; beforeinput blocks        ║
+// ║           letters.                                                           ║
+// ╚══════════════════════════════════════════════════════════════════════════════╝
 (()=>{const NOT=new Set(['nwHS','mLeft']),F=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
  window.MFMT=n=>F.format((Math.round(+n*100)/100)||0);
  const D=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value'),isM=el=>el.dataset&&el.dataset.money==='1';

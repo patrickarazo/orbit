@@ -1,5 +1,23 @@
-// Monthly actuals, cash entries and the account database sync (docs: actuals/*, cash/*, plan/main).
+// ╔═ 05 · Actuals, cash log, database sync ══════════════════════════════════════╗
+// ║ View: Money > Actuals and cash (#actual)                                     ║
+// ╟──────────────────────────────────────────────────────────────────────────────╢
+// ║ Defines:                                                                     ║
+// ║ - A: actual spending typed in per month, {"2027-01": {lineId: amount}}       ║
+// ║ - C: the cash log, one entry per withdrawal or cash spend                    ║
+// ║ - esc(s): HTML-escape. Used by every later file.                             ║
+// ║ - dbRef: the account database once connected; null = this browser only       ║
+// ║ - savePlan(): saves {S, I, E} to plan/main, 700ms after the last change      ║
+// ╟──────────────────────────────────────────────────────────────────────────────╢
+// ║ Database docs: actuals/<YYYY-MM>, cash/<id>, plan/main                       ║
+// ║ Browser copies: "budget2027.actuals.v1", "budget2027.cash.v1"                ║
+// ╚══════════════════════════════════════════════════════════════════════════════╝
 let A={},cur=Math.min(11,new Date().getFullYear()>2026?new Date().getMonth():0),dbRef=null,planLoaded=false;
+// ┌─ Monthly actuals ────────────────────────────────────────────────────────────┐
+// │ mk(i): "2027-01"... mAct(i): that month's actual total, or null if nothing   │
+// │ is logged. The Cash line comes from the cash log's withdrawals, not from     │
+// │ typing.                                                                      │
+// │ drawLC(): running total, plan (dashed) vs actual. renderLog(): the table.    │
+// └──────────────────────────────────────────────────────────────────────────────┘
 const mk=i=>'2027-'+String(i+1).padStart(2,'0');
 $('mt').innerHTML=MN.map((m,i)=>`<button type="button" role="tab" data-m="${i}">${m}</button>`).join('');
 $('lb').innerHTML=L.map(l=>`<tr><td>${l.n}</td><td id="lp-${l.id}"></td><td><input type="number" inputmode="numeric" min="0" step="1" id="la-${l.id}" aria-label="${l.n} actual"></td><td id="ld-${l.id}"></td></tr>`).join('');
@@ -30,6 +48,10 @@ function renderLog(){
  $('lfP').textContent=peso(tp);$('lfA').textContent=any?peso(ta):'';const fd=ta-tp;$('lfD').textContent=any?(fd>0?'+':fd<0?'−':'')+peso(Math.abs(fd)):'';$('lfD').className=any?(fd>0?'up':'dn'):'';
  drawLC();
 }
+// ┌─ Saving actuals ─────────────────────────────────────────────────────────────┐
+// │ queue(path, fn): waits 700ms after the last change to a doc before writing   │
+// │ it.                                                                          │
+// └──────────────────────────────────────────────────────────────────────────────┘
 const ro=new ResizeObserver(()=>drawLC());ro.observe($('lc'));
 const timers={};
 function queue(path,fn){clearTimeout(timers[path]);timers[path]=setTimeout(()=>{delete timers[path];fn()},700)}
@@ -41,6 +63,11 @@ try{const s=JSON.parse(localStorage.getItem('budget2027.actuals.v1')||'null');if
 document.addEventListener('input',e=>{const t=e.target;if(!t.id.startsWith('la-'))return;const id=t.id.slice(3),k=mk(cur);A[k]={...(A[k]||{})};if(t.value==='')delete A[k][id];else A[k][id]=Math.max(0,+t.value||0);saveAct(k);renderLog()});
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(b){cur=+b.dataset.m;renderLog();renderCash()}});
 
+// ┌─ Cash log ───────────────────────────────────────────────────────────────────┐
+// │ Entry: {id, k: "w" withdrawal | "s" spend, amt, d "2027-MM-DD", t time       │
+// │ added, note, cat}. Withdrawals set the Cash line's actual; spends show where │
+// │ the cash went. What is left is "Not accounted for".                          │
+// └──────────────────────────────────────────────────────────────────────────────┘
 const CATS=['Food','Transport','Groceries','Personal','Gifts','Other'];
 let C=[],cType='w',cCat='Food',lastDel=null;
 try{const s=JSON.parse(localStorage.getItem('budget2027.cash.v1')||'null');if(Array.isArray(s))C=s}catch(e){}
@@ -74,6 +101,15 @@ document.addEventListener('click',e=>{const t=e.target;
  const cc=t.closest('button[data-cc]');if(cc){cCat=cc.dataset.cc;renderCash();return}
  const dl=t.closest('button[data-del]');if(dl){delCash(dl.dataset.del);return}
  if(t.id==='cUndo'&&lastDel){const e2=lastDel;lastDel=null;putCash(e2);$('cMsg').textContent='Restored.'}});
+// ┌─ Database sync ──────────────────────────────────────────────────────────────┐
+// │ Connects with window.claude.use("db"). Until it connects (or outside         │
+// │ claude.ai), everything is saved in this browser only.                        │
+// │                                                                              │
+// │ Listens to actuals, cash and plan/main. The first plan/main snapshot loads   │
+// │ S, I and E. Later ones come from other devices and are applied unless you    │
+// │ are dragging a slider or a save is waiting. applyingRemote stops that change │
+// │ from being saved straight back.                                              │
+// └──────────────────────────────────────────────────────────────────────────────┘
 let applyingRemote=false;
 const savePlan=()=>{if(applyingRemote)return;if(dbRef&&planLoaded)queue('plan',()=>dbRef.doc('plan/main').set({S,I,E}).catch(()=>{}))};
 (async()=>{

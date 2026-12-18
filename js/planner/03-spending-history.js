@@ -1,23 +1,61 @@
-// Money > Grab and spending history ("Where it went"): filters, tags, splits.
+// ╔═ 03 · Spending history ("Where it went") ════════════════════════════════════╗
+// ║ Views: Money > Grab and categories (#spend), History (#history)              ║
+// ║ Data: TX from data/transactions.js, H from data/history-by-category.js       ║
+// ╟──────────────────────────────────────────────────────────────────────────────╢
+// ║ A TX.r row is an array:                                                      ║
+// ║   [0] year (0 = 2024)   [1] month*100 + day (0 = no date)                    ║
+// ║   [2] category index into TX.c (after your tags)                             ║
+// ║   [3] merchant group, TX.g   [4] merchant, TX.m   [5] amount                 ║
+// ║   [6] kind, TX.t   [7] source, TX.s                                          ║
+// ║   [8] original category and [9] row number: both added on load               ║
+// ╟──────────────────────────────────────────────────────────────────────────────╢
+// ║ Your edits, keyed by row number (so never reorder TX.r):                     ║
+// ║ - TC (tags): change a category by "g<group>", "m<merchant>" or "r<row>". A   ║
+// ║   row tag beats a merchant tag, which beats a group tag.                     ║
+// ║ - HI (items): per row, a new name n, a note and a split into parts.          ║
+// ║ Saved in localStorage "budget2027.htags.v1" / "budget2027.hitems.v1" and in  ║
+// ║ the database doc plan/htags.                                                 ║
+// ╟──────────────────────────────────────────────────────────────────────────────╢
+// ║ Defines:  HY (filters, sort), hist2() (the redraw), applyTags(), flipList()  ║
+// ║           (also used by 09)                                                  ║
+// ╚══════════════════════════════════════════════════════════════════════════════╝
 const HY={f:{c:null,g:null,m:null},sort:'date',all:false,sall:false};
 const TCK='budget2027.htags.v1';let TC={};try{TC=JSON.parse(localStorage.getItem(TCK)||'{}')||{}}catch(e){TC={}}
 const HIK='budget2027.hitems.v1';let HI={},hOpen=null;try{HI=JSON.parse(localStorage.getItem(HIK)||'{}')||{}}catch(e){HI={}}
 const hr2=v=>Math.round(v*100)/100;
+// ┌─ Saving tags and splits ─────────────────────────────────────────────────────┐
+// │ The block below waits for the database (dbRef, set in 05) for up to 20       │
+// │ seconds, then listens to plan/htags. Changes from another device land here.  │
+// │ If the doc doesn't exist yet, local edits are uploaded once.                 │
+// └──────────────────────────────────────────────────────────────────────────────┘
 function saveHT(){try{localStorage.setItem(TCK,JSON.stringify(TC));localStorage.setItem(HIK,JSON.stringify(HI))}catch(e){}if(dbRef)dbRef.doc('plan/htags').set({tags:TC,items:HI,note:'History edits. tags: {g<group>|m<merchant>|r<TX row index>: category index}. items: {<TX row index>: {n name, note, split:[{n, amt, c category index}]}}.'}).catch(()=>{})}
 {let n=0;const iv=setInterval(()=>{if(typeof dbRef==='undefined'||!dbRef){if(++n>40)clearInterval(iv);return}clearInterval(iv);let first=true;
  dbRef.doc('plan/htags').onSnapshot(sn=>{if(sn.metadata&&sn.metadata.fromCache&&!sn.exists)return;
   if(sn.exists){const d=sn.data()||{};TC=JSON.parse(JSON.stringify(d.tags||{}));const it=JSON.parse(JSON.stringify(d.items||{}));for(const k in it)if(it[k]&&!it[k].n&&!it[k].note&&!it[k].split)delete it[k];HI=it;try{localStorage.setItem(TCK,JSON.stringify(TC));localStorage.setItem(HIK,JSON.stringify(HI))}catch(e){}}
   else if(first&&(Object.keys(TC).length||Object.keys(HI).length))saveHT();
   first=false;applyTags();const a=document.activeElement;if(!(a&&$('bdB')&&$('bdB').contains(a)&&/INPUT|SELECT/.test(a.tagName)))hist2()},()=>{})},500)}
+// ┌─ Applying tags and splits ───────────────────────────────────────────────────┐
+// │ hPieces(row): one piece per split part, plus the rest, or just the row       │
+// │ itself. applyTags(): sets each row's category r[2] from TC.                  │
+// └──────────────────────────────────────────────────────────────────────────────┘
 function hPieces(r){const sp=(HI[r[9]]||{}).split;if(!Array.isArray(sp)||!sp.length)return [r];const out=[];let used=0;for(const p of sp){const a=+p.amt||0;if(a<=0)continue;used+=a;const v=[...r];v[2]=p.c===undefined||p.c===''?r[2]:+p.c;v[5]=a;v.src=r;v.pn=p.n;out.push(v)}const rest=hr2(r[5]-used);if(rest>0.004){const v=[...r];v[5]=rest;v.src=r;v.rest=1;out.push(v)}return out}
 function applyTags(){TX.r.forEach((r,i)=>{r[9]=i});for(const r of TX.r){if(r[8]===undefined)r[8]=r[2];const k=TC['r'+r[9]]??TC['m'+r[4]]??TC['g'+r[3]];r[2]=k!==undefined?k:r[8]}}
 applyTags();
+// ┌─ Filtering ──────────────────────────────────────────────────────────────────┐
+// │ txY(): every piece in the chosen year. txF(skip): with the category /        │
+// │ merchant group / month filters applied. skip leaves one filter out so its    │
+// │ own bar list still shows every option.                                       │
+// └──────────────────────────────────────────────────────────────────────────────┘
 const txY=()=>TX.r.filter(r=>r[0]===+yr-2024).flatMap(hPieces);
 const txF=(skip)=>txY().filter(r=>(skip==='c'||HY.f.c===null||r[2]===HY.f.c)&&(skip==='g'||HY.f.g===null||r[3]===HY.f.g)&&(skip==='m'||HY.f.m===null||Math.floor(r[1]/100)===HY.f.m+1));
 const sumBy=(rows,i)=>{const o=new Map();for(const r of rows)o.set(r[i],(o.get(r[i])||0)+r[5]);return [...o].sort((a,b)=>b[1]-a[1])};
 const fdate=r=>r[1]%100?MN[Math.floor(r[1]/100)-1]+' '+(r[1]%100):(r[1]?MN[Math.floor(r[1]/100)-1]:'Undated');
 function cbars(list,names,dim,cap){const sel=HY.f[dim];const mx=Math.max(1,...list.map(x=>x[1]));const shown=cap?list.slice(0,cap):list;
  return shown.map(([k,v])=>`<div class="hb clk${sel===k?' sel':''}${sel!==null&&sel!==k?' dim':''}" role="button" tabindex="0" data-hf="${dim}" data-hv="${k}" aria-pressed="${sel===k}"><span class="k" title="${esc(names[k])}">${esc(names[k])}</span><div class="t"><div style="width:${v/mx*100}%"></div></div><span class="v">${peso(v)}</span></div>`).join('')||'<p class="note">Nothing here with these filters.</p>'}
+// ┌─ flipList(el, render): animated re-render ───────────────────────────────────┐
+// │ Re-renders a list, then slides rows from where they were to where they are   │
+// │ now, and fades new rows in. Used here and by 09.                             │
+// └──────────────────────────────────────────────────────────────────────────────┘
 function flipList(el,render){if(!el||!el.children.length||!el.animate||matchMedia('(prefers-reduced-motion: reduce)').matches){render();return}
  const sel='.itr,.ith',E='cubic-bezier(.45,0,.2,1)',key=n=>{if(n.matches('.ith'))return 'd'+n.textContent.slice(0,24);const b=n.querySelector('[data-itopen],[data-hopen]');return b?(b.dataset.itopen||'h'+b.dataset.hopen):null};
  const old=new Map(),h0=el.getBoundingClientRect().height;for(const n of el.querySelectorAll(sel)){const k=key(n);if(k)old.set(k,n.getBoundingClientRect().top)}
@@ -30,6 +68,10 @@ function flipList(el,render){if(!el||!el.children.length||!el.animate||matchMedi
    else n.animate([{transform:`translateY(${dy}px)`},{transform:'none'}],{duration:Math.min(550,240+Math.abs(dy)*.5),easing:E})}
   else n.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:320,easing:E,delay:Math.round(Math.min(140,Math.max(0,r.top)/vh*140)),fill:'backwards'})}
  if(Math.abs(h1-h0)>1)el.animate([{height:h0+'px',overflow:'hidden'},{height:h1+'px',overflow:'hidden'}],{duration:Math.min(550,240+Math.abs(h1-h0)*.5),easing:E})}
+// ┌─ One purchase row ───────────────────────────────────────────────────────────┐
+// │ Tap to open: rename, note, category, split into parts. hEdit(i, fn) changes  │
+// │ one row's HI entry, saves, redraws.                                          │
+// └──────────────────────────────────────────────────────────────────────────────┘
 function hCatOpts(sel,reset){return TX.c.map((c,i)=>`<option value="${i}"${i===sel?' selected':''}>${esc(c)}</option>`).join('')+(reset?`<option value="">${esc(reset)}</option>`:'')}
 function hRow(r){const i=r[9],it=HI[i]||{},open=hOpen===i,split=Array.isArray(it.split)&&it.split.length,pc=hPieces(r),mer=TX.m[r[4]],rk='r'+i;
  const meta=[it.n?mer:'',TX.s[r[7]],TX.t[r[6]]].filter(Boolean).join(' · ');
@@ -49,6 +91,10 @@ document.addEventListener('click',e=>{let b;
  if(b=e.target.closest('[data-hopen]')){const i=+b.dataset.hopen;hOpen=hOpen===i?null:i;hist2();return}
  if(b=e.target.closest('[data-hisa]')){const i=+b.dataset.hisa,r=TX.r[i];const rest=(hPieces(r).find(p=>p.rest)||[])[5]||(HI[i]&&HI[i].split?0:r[5]);hEdit(i,o=>{o.split=[...(o.split||[]),{n:'',amt:hr2(rest),c:r[2]}]});setTimeout(()=>{const ins=document.querySelectorAll('#bdB .itspr input[data-his$="|n"]');const l=ins[ins.length-1];if(l)l.focus()},50);return}
  if(b=e.target.closest('[data-hisd]')){const [i,k]=b.dataset.hisd.split('|');hEdit(i,o=>{if(o.split)o.split.splice(+k,1)})}});
+// ┌─ hist2(): redraw the History section ────────────────────────────────────────┐
+// │ Year tabs, totals, category / merchant / month bar lists (click to filter),  │
+// │ the Grab summary from H, then the breakdown and the purchase list.           │
+// └──────────────────────────────────────────────────────────────────────────────┘
 function hist2(){
  $('yTabs').innerHTML=['2024','2025','2026'].map(y=>`<button type="button" data-y="${y}" class="${y===yr?'on':''}">${y==='2026'?'2026 to Dec 12':y}</button>`).join('');
  const f=txF(),t=f.reduce((a,r)=>a+r[5],0),anyF=HY.f.c!==null||HY.f.g!==null||HY.f.m!==null;
@@ -81,6 +127,8 @@ function hist2(){
  $('bdMore').hidden=rows.length<=40;$('bdMore').textContent=HY.all?'Show fewer':`Show all ${rows.length}`;
  $('bdN').textContent=`${rows.length} purchase${rows.length===1?'':'s'} · ${peso(t)}`;
 }
+// ┌─ Inputs: filters, tags, sort, show all ──────────────────────────────────────┐
+// └──────────────────────────────────────────────────────────────────────────────┘
 const hset=(dim,v)=>{HY.f[dim]=HY.f[dim]===v?null:v;HY.all=false;hist2()};
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.tagk===undefined)return;const k=t.dataset.tagk;if(t.value==='')delete TC[k];else TC[k]=+t.value;saveHT();applyTags();hist2()});
 document.addEventListener('click',e=>{const t=e.target;

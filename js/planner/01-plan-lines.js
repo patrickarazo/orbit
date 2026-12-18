@@ -1,4 +1,23 @@
-// Money > 2027 plan: budget lines (L), groups (G), sliders, undo/reset/copy and the main render().
+// ╔═ 01 · 2027 plan: budget lines and render() ══════════════════════════════════╗
+// ║ View: Money > 2027 plan (#plan)                                              ║
+// ║ First file of the planner block. Everything below it can use what is defined ║
+// ║ here.                                                                        ║
+// ╟──────────────────────────────────────────────────────────────────────────────╢
+// ║ Defines, used all over:                                                      ║
+// ║ - G: groups of lines (name n, colour c)                                      ║
+// ║ - L: every budget line. id, group g, name n, 2027 plan p, 2026 monthly       ║
+// ║   average o, a=1 if the 2026 figure is a guess, t = note shown under it.     ║
+// ║ - S: the current plan amount for each line id (S.food, S.loan, ...). Saved   ║
+// ║   in localStorage "budget2027.v1" and in plan/main (see 05).                 ║
+// ║ - $(id) = getElementById, peso(n) = "₱12,345.67"                             ║
+// ║ - set(id, value): the one way to change a plan amount (undo + save + redraw) ║
+// ║ - render(): the main redraw. Call it after any data change.                  ║
+// ║ - SUBS and the payday maths helpers (see the boxes below)                    ║
+// ╟──────────────────────────────────────────────────────────────────────────────╢
+// ║ Many functions here use things from later files (E, I, CK, CCS, cutOn...).   ║
+// ║ That works because they only run once everything has loaded: the first       ║
+// ║ render() call is at the end of 08.                                           ║
+// ╚══════════════════════════════════════════════════════════════════════════════╝
 const G={house:{n:'Housing loan',c:'light-dark(#1d1d1f,#f5f5f7)'},fam:{n:'Family',c:'light-dark(#ff9500,#ff9f0a)'},grab:{n:'Grab caps',c:'var(--g1)'},bills:{n:'Bills',c:'var(--g2)'},subs:{n:'Subscriptions',c:'var(--g5)'},day:{n:'Everyday',c:'var(--g3)'},plan:{n:'Planned funds',c:'var(--g4)'}};
 const L=[
 {id:'food',g:'grab',n:'GrabFood (orders + tips)',p:10000,o:13622},
@@ -26,6 +45,12 @@ const L=[
 {id:'style',g:'plan',n:'Fashion fund',p:2000,o:712,a:1,t:'Clothes and shoes for 2027. ₱24,000 a year. 2026 had about ₱7,800 at UNIQLO (May and later), plus whatever was in TikTok Shop and Shopee orders.'},
 {id:'buf',g:'plan',n:'Buffer for small extras',p:500,o:204}
 ];
+// ┌─ 2026 Grab history, saved plan, undo ────────────────────────────────────────┐
+// │ HF / HC: GrabFood and GrabCar per month in 2026, for the two Grab cards.     │
+// │ AVG: average order / ride cost, to turn a cap into "about N orders".         │
+// │ S starts as the draft (each line's p), then the saved plan is laid on top.   │
+// │ hist: undo stack of earlier S copies, at most 100.                           │
+// └──────────────────────────────────────────────────────────────────────────────┘
 const HF=[10619,14679,15205,16096,13192,11336,12944,15407,16250,14304,9814,5532];
 const HC=[767,0,707,2300,5541,5276,2647,865,2908,3357,2073,0];
 const MO=['J','F','M','A','M','J','J','A','S','O','N','D'];
@@ -39,9 +64,18 @@ const $=id=>document.getElementById(id);
 const peso=n=>'₱'+((Math.round(n*100)/100)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const oldTotal=L.reduce((a,l)=>a+l.o,0);
 
+// ┌─ Changing a line ────────────────────────────────────────────────────────────┐
+// │ set(id, v, push): rounds, pushes an undo step (unless push is false), saves, │
+// │ then render().                                                               │
+// └──────────────────────────────────────────────────────────────────────────────┘
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function set(id,v,push=true){v=Math.max(0,Math.round(+v||0));if(S[id]===v)return;if(push){hist.push({...S});if(hist.length>100)hist.shift()}S[id]=v;save();render()}
 
+// ┌─ Line rows (built once) ─────────────────────────────────────────────────────┐
+// │ One row per line, grouped, except the Grab group (it has its own cards).     │
+// │ Each row: name + note, 2026 vs plan bars, slider r-<id>, number box n-<id>,  │
+// │ difference d-<id>. render() fills in the values.                             │
+// └──────────────────────────────────────────────────────────────────────────────┘
 const maxFor=l=>Math.max(1000,Math.ceil(Math.max(l.p,l.o)*2.5/500)*500);
 const groups=[...new Set(L.map(l=>l.g))].filter(g=>g!=='grab');
 $('lines').innerHTML=groups.map(g=>`<div class="lg"><div class="grp"><span>${G[g].n}</span><span id="gt-${g}"></span></div>`+L.filter(l=>l.g===g).map(l=>`
@@ -50,6 +84,8 @@ $('lines').innerHTML=groups.map(g=>`<div class="lg"><div class="grp"><span>${G[g
 <input type="range" id="r-${l.id}" min="0" max="${maxFor(l)}" step="50" aria-label="${l.n} monthly plan"></div>
 <div class="val"><input type="number" inputmode="numeric" id="n-${l.id}" min="0" step="50" aria-label="${l.n} amount"><small id="d-${l.id}"></small></div></div>`).join('')+'</div>').join('');
 
+// ┌─ Grab cards: presets and history bars ───────────────────────────────────────┐
+// └──────────────────────────────────────────────────────────────────────────────┘
 const pre={food:[[8000,'Strict'],[10000,'Draft'],[12000,'Easy'],[13622,'2026 pace']],car:[[1500,'Strict'],[2000,'Draft'],[2500,'Easy'],[2404,'2026 pace']]};
 for(const k of['food','car'])$(k+'P').innerHTML=pre[k].map(([v,n])=>`<button type="button" data-k="${k}" data-v="${v}">${n}<small>${peso(v)}</small></button>`).join('');
 $('foodM').innerHTML=$('carM').innerHTML=MO.map(m=>`<span>${m}</span>`).join('');
@@ -59,13 +95,25 @@ function drawHist(el,data,cap){
  el.innerHTML=data.map((v,i)=>`<div class="${v>cap?'over':''}" style="height:${v/mx*100}%" title="${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][i]} 2026: ${peso(v)}"></div>`).join('')+`<p class="capline" style="bottom:${cap/mx*100}%"><span>cap ${peso(cap)}</span></p>`;
 }
 
+// ┌─ Payday helpers (used by 07, 08, 09) ────────────────────────────────────────┐
+// │ Two paydays a month. h = 0 is mid-month, h = 1 is month-end.                 │
+// │ The settings live in E.cut (see 07). These are here because render() needs   │
+// │ them.                                                                        │
+// └──────────────────────────────────────────────────────────────────────────────┘
 // share of monthly savings taken from a payday: by payday size unless set to half each
 function svShare(h){try{const a=+E.cut.pay5||0,b=+E.cut.pay20||0,t=a+b;return(E.cut.svs==='h'||!t)?.5:(h?b:a)/t}catch(e){return .5}}
 // set-aside fund: ticked bills and installments are paid from one fund that both paydays top up
 function fundMode(){try{return E.cut.fund||'bal'}catch(e){return 'off'}}
 // direct transfers: paid straight from the payday (house share to Mom), never through the set-aside fund
 const DIRECT=['loan'],isDir=id=>DIRECT.includes(id);
-// subscriptions and card auto-charges: tracked one by one, paid from the set-aside fund through the card bills (saved in plan/subs)
+// ┌─ Subscriptions ──────────────────────────────────────────────────────────────┐
+// │ Tracked one by one and paid from the set-aside fund through the card bills.  │
+// │ SUBS0: the starting list. SUBS: the live list, replaced by the saved one     │
+// │ from plan/subs once the database connects (09).                              │
+// │ subOn(x, y, m): is it charged in that month. subRoute: on which date it is   │
+// │ charged, on which card statement, and which payday covers it. subsFor(k):    │
+// │ the subscriptions payday CK[k] covers.                                       │
+// └──────────────────────────────────────────────────────────────────────────────┘
 const SUBS0=[
  {id:'twitch',n:'Twitch',amt:500,card:'MariBank debit',day:28,note:'renews on the 28th'},
  {id:'docusign',n:'DocuSign',amt:870,card:'MariBank debit',day:29,note:'US$15 a month, peso amount estimated',cancel:true},
@@ -99,12 +147,27 @@ function subsCkHtml(k){const {list,nod}=subsFor(k);if(!list.length&&!nod.length)
 const subMonthly=()=>Math.round(SUBS.reduce((t,x)=>t+(x.off||x.until?0:(x.every==='y'?(+x.amt||0)/12:(+x.amt||0))),0));
 {const l=L.find(x=>x.id==='subs');if(l){l.n='Subscriptions';l.t='Auto-charged on your cards, tracked one by one in Sinking funds. Paid from the set-aside fund when you pay the card bills.'}}
 
+// ┌─ Payday maths ───────────────────────────────────────────────────────────────┐
+// │ dirAmt(h): direct transfers from payday h (the house share to Mom).          │
+// │ fundSplit(T): splits a monthly set-aside total T across the two paydays so   │
+// │ both are left with about the same, or 50/50 when fund mode is "even".        │
+// │ LA(id): a line's amount; for the loan, plus any extra payment.               │
+// │ bud(): monthly total the payday budget counts (ticked lines + Net Cash).     │
+// └──────────────────────────────────────────────────────────────────────────────┘
 function dirAmt(h){let t=0;try{for(const id of DIRECT)if(cutOn(id)){const w=cutWhen(id);t+=LA(id)*(w==='s'?.5:((w==='a')===(h===0)?1:0))}}catch(e){}return t}
 function fundSplit(T){const nc=(E.cut.nc||0)/2,sv=I.save||0,n5=(+E.cut.pay5||0)-sv*svShare(0)-nc-dirAmt(0),n20=(+E.cut.pay20||0)-sv*svShare(1)-nc-dirAmt(1);
  if(fundMode()==='even')return[T/2,T/2];const c5=Math.min(T,Math.max(0,(T+n5-n20)/2));return[c5,T-c5]}
 // what the payday budget counts: ticked lines (bills) plus the Net Cash allowance
 const LA=id=>(S[id]||0)+(id==='loan'?(+E.extra||0):0);
 function bud(){try{return L.reduce((a,l)=>a+(cutOn(l.id)?LA(l.id):0),0)+((E.cut&&E.cut.nc)||0)}catch(e){return L.reduce((a,l)=>a+S[l.id],0)}}
+// ┌─ render(): the main redraw ──────────────────────────────────────────────────┐
+// │ Headline figures, the stacked bar, Grab cards and every line row, then each  │
+// │ other section's own render, if it has been built: renderLoan, renderInst,    │
+// │ renderEnd, renderCut (which redraws all of 07), drawMC, renderHealth,        │
+// │ renderLog, renderCash. Then savePlan() to sync.                              │
+// │                                                                              │
+// │ 09 and 11 later wrap render() to also redraw their sections.                 │
+// └──────────────────────────────────────────────────────────────────────────────┘
 function render(){
  const tot=L.reduce((a,l)=>a+S[l.id],0),bt=bud();
  const grab=S.food+S.car;
@@ -150,6 +213,10 @@ function render(){
  if(typeof renderLog==='function'&&$('lb').children.length){renderLog();if(typeof renderCash==='function')renderCash();savePlan()}
 }
 
+// ┌─ Inputs: sliders, number boxes, presets, undo, reset, copy ──────────────────┐
+// │ A whole slider drag counts as one undo step (dragStart). Listeners sit on    │
+// │ document, so they work for rows built later.                                 │
+// └──────────────────────────────────────────────────────────────────────────────┘
 let dragStart=null;
 document.addEventListener('pointerdown',e=>{if(e.target.type==='range')dragStart={...S}});
 document.addEventListener('input',e=>{
