@@ -455,9 +455,9 @@
 (async()=>{
  const MAIN=[
   'js/planner/01-plan-lines.js',
-  'data/history-by-category.js',
+  ['H','data/history-by-category.json'],
   'js/planner/02-income-savings.js',
-  'data/transactions.js',
+  ['TX','data/transactions/lookups.json','r','data/transactions/rows.json'],
   'js/planner/03-spending-history.js',
   'js/planner/04-loan-essentials.js',
   'js/planner/05-actuals-cash-sync.js',
@@ -466,12 +466,16 @@
   'js/planner/08-paydays-hero-chart.js',
   'js/planner/09-itemized-email-sinking.js',
   'js/planner/10-today.js',
-  'data/movies.js',
+  ['MV0','data/movies/watched.json'],['MVC0','data/movies/counter.json'],['POSTERS','data/movies/posters.json'],
   'js/planner/11-life-movies.js'];
  const get=p=>fetch(p,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(p+' '+r.status);return r.text()});
+ // A data entry is [name, file] or [name, file, key, file, ...]: it becomes `const name=<file>;`,
+ // with each extra file added under its key (TX = lookups plus TX.r rows).
+ const src=e=>typeof e==='string'?get(e):Promise.all(e.filter((x,i)=>i%2).map(get)).then(([b,...x])=>
+  'const '+e[0]+'='+(x.length?'Object.assign('+b+',{'+x.map((t,i)=>e[2+2*i]+':'+t).join(',')+'})':b)+';');
  const run=(code,name)=>{const s=document.createElement('script');s.textContent=code+'\n//# sourceURL='+name;document.body.appendChild(s)};
  try{
-  const [shell,main,fold]=await Promise.all([get('js/app-shell.js'),Promise.all(MAIN.map(get)),get('js/details-anim.js')]);
+  const [shell,main,fold]=await Promise.all([get('js/app-shell.js'),Promise.all(MAIN.map(src)),get('js/details-anim.js')]);
   run(shell,'app-shell.js');run('{\n'+main.join('\n')+'\n}','planner.js');run(fold,'details-anim.js');
  }catch(e){console.error(e);document.body.insertAdjacentHTML('afterbegin','<p style="padding:24px">The planner could not load. Reload to try again.</p>')}
  finally{document.getElementById('bootcss')?.remove()}

@@ -1,6 +1,6 @@
 // ╔═ 03 · Spending history ("Where it went") ════════════════════════════════════╗
 // ║ Views: Money > Grab and categories (#spend), History (#history)              ║
-// ║ Data: TX from data/transactions.js, H from data/history-by-category.js       ║
+// ║ Data: TX from data/transactions/, H from data/history-by-category.json       ║
 // ╟──────────────────────────────────────────────────────────────────────────────╢
 // ║ A TX.r row is an array:                                                      ║
 // ║   [0] year (0 = 2024)   [1] month*100 + day (0 = no date)                    ║

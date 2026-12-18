@@ -2,7 +2,7 @@
 // ║ Views: Today > Free cash items (#itList); Money > Sinking funds (#sinking)   ║
 // ╟──────────────────────────────────────────────────────────────────────────────╢
 // ║ Opens a { block that only closes at the very end of 11-life-movies.js. So    ║
-// ║ 10, data/movies.js and 11 can all see its names (dayItems, pieces, bName,    ║
+// ║ 10, data/movies/ and 11 can all see its names (dayItems, pieces, bName,      ║
 // ║ LOG...).                                                                     ║
 // ╟──────────────────────────────────────────────────────────────────────────────╢
 // ║ LOG is the database doc plan/spendsync (the nightly email sync writes it     ║

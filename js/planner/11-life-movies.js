@@ -1,7 +1,7 @@
 // ╔═ 11 · Life: movie log ═══════════════════════════════════════════════════════╗
 // ║ View: Life > Movies (#life)                                                  ║
 // ║ Data: MV0 movies, MVC0 cinema counter charges, POSTERS bundled poster files  ║
-// ║ (posters/), all from data/movies.js                                          ║
+// ║ (posters/), all from data/movies/                                            ║
 // ╟──────────────────────────────────────────────────────────────────────────────╢
 // ║ LIFE is the database doc plan/life:                                          ║
 // ║   rate   {entryId: 1-5 stars}                                                ║
