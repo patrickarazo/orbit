@@ -7,14 +7,11 @@
 // ║   bonus and allow (uniform allowance, both September), save (moved to        ║
 // ║   savings each month), and thirOn / bonusOn / allowOn switches. Saved in     ║
 // ║   localStorage "budget2027.income.v1" and in plan/main.                      ║
-// ║ - MN: month names Jan...Dec. yr: the year History (03) shows.                ║
+// ║ - MN (js/constants.js): month names. yr: the year History (03) shows.        ║
 // ║ - incMonths(), instMonths(): money in, and installments, per month of 2027   ║
 // ║ - renderInc(): called by render(). bars(): bar-list helper.                  ║
 // ╚══════════════════════════════════════════════════════════════════════════════╝
 let yr='2026';
-const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const IKEY='budget2027.income.v1';
-const I0={pay:72500,thir:71000,thirOn:true,bonus:201000,bonusOn:false,allow:8000,allowOn:true,save:14500};
 let I={...I0};
 try{const s=JSON.parse(localStorage.getItem(IKEY)||'null');if(s)for(const k in I0)if(k in s)I[k]=typeof I0[k]==='boolean'?!!s[k]:(+s[k]||0)}catch(e){}
 $('cfM').innerHTML=MO.map(m=>`<span>${m}</span>`).join('');

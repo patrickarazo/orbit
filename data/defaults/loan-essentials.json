@@ -1,0 +1,10 @@
+{
+ "E0": {
+  "ess": {"loan":true,"net":true,"elec":true,"water":true,"mob":true,"life":true,"groc":true,"health":true},
+  "rcbc": 300000,
+  "td": 50000,
+  "own": 0,
+  "lump": 0,
+  "extra": 0
+ }
+}

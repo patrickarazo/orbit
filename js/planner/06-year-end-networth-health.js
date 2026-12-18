@@ -87,7 +87,7 @@ function nwSeries(){
 // └──────────────────────────────────────────────────────────────────────────────┘
 function mhFree(k){const d=mcData(),a=d[2*k],b=d[2*k+1];return a&&b?a.inc+b.inc-a.tot-b.tot:0}
 function renderHealth(){if(!$('mhK'))return;const P=v=>(v<0?'−':'')+peso(Math.abs(v)),k=nowK(),kk=Math.min(k,11),ia=instArr();
- const sv=I.save||0,pay=I.pay||0,yr=sv*12,pots=(typeof POTS!=='undefined'?POTS:['tech','ppl','travel','style']).filter(id=>cutOn(id)).reduce((t,id)=>t+(S[id]||0),0);
+ const sv=I.save||0,pay=I.pay||0,yr=sv*12,pots=POTS.filter(id=>cutOn(id)).reduce((t,id)=>t+(S[id]||0),0);
  const have=efHave(),mm=mandM(k,ia),cov=mm?have/mm:0,tgt=efTarget(k),m3=efTarget(k,3);
  const free=mhFree(kk),bas=basicsM(),disc=free-bas;
  const st=(c,lbl)=>`<span class="mhst ${c}"><i></i>${lbl}</span>`,oth0=L.filter(l=>!cutOn(l.id)&&!isDir(l.id)&&!EVD.some(g=>g[1].includes(l.id))).reduce((t,l)=>t+(S[l.id]||0),0),sl0=disc-oth0;

@@ -4,7 +4,7 @@
 // ║ here.                                                                        ║
 // ╟──────────────────────────────────────────────────────────────────────────────╢
 // ║ Defines, used all over:                                                      ║
-// ║ - G: groups of lines (name n, colour c)                                      ║
+// ║ - G: groups of lines (name n, colour c). G, L: config/plan-lines.json        ║
 // ║ - L: every budget line. id, group g, name n, 2027 plan p, 2026 monthly       ║
 // ║   average o, a=1 if the 2026 figure is a guess, t = note shown under it.     ║
 // ║ - S: the current plan amount for each line id (S.food, S.loan, ...). Saved   ║
@@ -18,44 +18,12 @@
 // ║ That works because they only run once everything has loaded: the first       ║
 // ║ render() call is at the end of 08.                                           ║
 // ╚══════════════════════════════════════════════════════════════════════════════╝
-const G={house:{n:'Housing loan',c:'light-dark(#1d1d1f,#f5f5f7)'},fam:{n:'Family',c:'light-dark(#ff9500,#ff9f0a)'},grab:{n:'Grab caps',c:'var(--g1)'},bills:{n:'Bills',c:'var(--g2)'},subs:{n:'Subscriptions',c:'var(--g5)'},day:{n:'Everyday',c:'var(--g3)'},plan:{n:'Planned funds',c:'var(--g4)'}};
-const L=[
-{id:'food',g:'grab',n:'GrabFood (orders + tips)',p:10000,o:13622},
-{id:'car',g:'grab',n:'GrabCar (rides + tips)',p:2000,o:2404},
-{id:'loan',g:'house',n:'Housing loan, your share',p:10000,o:10000,t:'Your ₱10,000 toward the ₱15,911 Pag-IBIG amortization. Not in the 2026 receipts, so the 2026 figure is your stated share.'},
-{id:'fam',g:'fam',n:'Family support',p:7500,o:7428,t:'Transfers to Nicefora and Frances, with the house money (₱98,000) and likely reimbursements (₱23,677) taken out. 2026 averaged ₱7,428 a month; ₱65,000 of it was three big sends (₱35,000 and ₱15,000 in May, ₱15,000 on Nov 29).'},
-{id:'net',g:'bills',n:'Internet (Converge)',p:2500,o:2273,t:'₱2,500 a bill in 2026; a few months had no emailed receipt.'},
-{id:'elec',g:'bills',n:'Electricity (Meralco)',p:5000,o:4551,t:'Three meters (Room B, Ground Floor, 2A), from the My Meralco portal. Dec 2025 to Nov 2026 averaged ₱4,551; April to June ₱5,775, May peak ₱6,683. Planned near the peak.'},
-{id:'water',g:'bills',n:'Water (Manila Water)',p:1100,o:749,a:1,t:'Three accounts; 7 of 11 months in email, about ₱1,180 a month.'},
-{id:'mob',g:'bills',n:'Mobile (Smart)',p:899,o:82,a:1,t:'Seen once (Nov 2026). Treated as a monthly postpaid plan.'},
-{id:'life',g:'bills',n:'Life plan (St. Peter)',p:2155,o:2351,t:'₱2,155 an installment, paid monthly in 2026.'},
-{id:'subs',g:'subs',n:'Twitch and GrabUnlimited',p:560,o:516,t:'Twitch ₱510 a month plus GrabUnlimited ₱576 a year.'},
-{id:'dine',g:'day',n:'Dining out and other delivery',p:2000,o:4056,t:'2026 average now includes card charges from your bank statements with no receipt, including ₱9,062 of Grab.'},
-{id:'groc',g:'day',n:'Groceries',p:600,o:567,a:1,t:'Likely understated: most grocery trips leave no emailed receipt.'},
-{id:'health',g:'day',n:'Health and personal care',p:2000,o:2259,t:'Pharmacy, salon, glasses. 2026 was heavy from March to July.'},
-{id:'shop',g:'day',n:'Shopping, online and stores',p:2500,o:4433,t:'TikTok Shop, Shopee, UNIQLO. 2026 had big May and December months.'},
-{id:'home',g:'day',n:'Home and household',p:700,o:699},
-{id:'ent',g:'day',n:'Entertainment',p:2000,o:2162,t:'Mostly cinema.'},
-{id:'angkas',g:'day',n:'Other rides (Angkas)',p:250,o:210},
-{id:'cash',g:'day',n:'Cash, mostly fare',p:3000,o:3254,t:'Fare to the office and small cash buys. 2026 averaged ₱3,254 from UnionBank ATMs, including ₱10,794 withdrawn in Vietnam in May, so a normal month is closer to ₱2,300. Actuals come from the cash log.'},
-{id:'ppl',g:'day',n:'Gifts',p:1500,o:4118,a:1,t:'Gifts only, ₱18,000 a year. The 2026 figure mixes gifts with paying friends back and splitting bills; it included an ₱8,889 anniversary gift.'},
-{id:'sbux',g:'day',n:'Starbucks card reloads',p:500,o:545,t:'Started September 2026.'},
-{id:'tech',g:'plan',n:'Electronics and tech fund',p:2250,o:2386,a:1,t:'₱27,000 a year. 2026 included a ₱13,500 SSD (May); 2025 had a ₱65,350 Power Mac Center purchase.'},
-{id:'travel',g:'plan',n:'Travel fund',p:2000,o:150,a:1,t:'₱24,000 a year.'},
-{id:'style',g:'plan',n:'Fashion fund',p:2000,o:712,a:1,t:'Clothes and shoes for 2027. ₱24,000 a year. 2026 had about ₱7,800 at UNIQLO (May and later), plus whatever was in TikTok Shop and Shopee orders.'},
-{id:'buf',g:'plan',n:'Buffer for small extras',p:500,o:204}
-];
 // ┌─ 2026 Grab history, saved plan, undo ────────────────────────────────────────┐
-// │ HF / HC: GrabFood and GrabCar per month in 2026, for the two Grab cards.     │
-// │ AVG: average order / ride cost, to turn a cap into "about N orders".         │
+// │ HF / HC (data/grab-2026-by-month.json): GrabFood and GrabCar per month       │
+// │ in 2026. AVG (config): average order / ride cost, for "about N orders".      │
 // │ S starts as the draft (each line's p), then the saved plan is laid on top.   │
 // │ hist: undo stack of earlier S copies, at most 100.                           │
 // └──────────────────────────────────────────────────────────────────────────────┘
-const HF=[10619,14679,15205,16096,13192,11336,12944,15407,16250,14304,9814,5532];
-const HC=[767,0,707,2300,5541,5276,2647,865,2908,3357,2073,0];
-const MO=['J','F','M','A','M','J','J','A','S','O','N','D'];
-const AVG={food:500,car:700};
-const KEY='budget2027.v1';
 const draft=Object.fromEntries(L.map(l=>[l.id,l.p]));
 let S={...draft};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)for(const k in s)if(k in S&&isFinite(s[k]))S[k]=+s[k]}catch(e){}
@@ -86,13 +54,12 @@ $('lines').innerHTML=groups.map(g=>`<div class="lg"><div class="grp"><span>${G[g
 
 // ┌─ Grab cards: presets and history bars ───────────────────────────────────────┐
 // └──────────────────────────────────────────────────────────────────────────────┘
-const pre={food:[[8000,'Strict'],[10000,'Draft'],[12000,'Easy'],[13622,'2026 pace']],car:[[1500,'Strict'],[2000,'Draft'],[2500,'Easy'],[2404,'2026 pace']]};
 for(const k of['food','car'])$(k+'P').innerHTML=pre[k].map(([v,n])=>`<button type="button" data-k="${k}" data-v="${v}">${n}<small>${peso(v)}</small></button>`).join('');
 $('foodM').innerHTML=$('carM').innerHTML=MO.map(m=>`<span>${m}</span>`).join('');
 
 function drawHist(el,data,cap){
  const mx=Math.max(...data,cap)*1.08;
- el.innerHTML=data.map((v,i)=>`<div class="${v>cap?'over':''}" style="height:${v/mx*100}%" title="${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][i]} 2026: ${peso(v)}"></div>`).join('')+`<p class="capline" style="bottom:${cap/mx*100}%"><span>cap ${peso(cap)}</span></p>`;
+ el.innerHTML=data.map((v,i)=>`<div class="${v>cap?'over':''}" style="height:${v/mx*100}%" title="${MN[i]} 2026: ${peso(v)}"></div>`).join('')+`<p class="capline" style="bottom:${cap/mx*100}%"><span>cap ${peso(cap)}</span></p>`;
 }
 
 // ┌─ Payday helpers (used by 07, 08, 09) ────────────────────────────────────────┐
@@ -105,25 +72,15 @@ function svShare(h){try{const a=+E.cut.pay5||0,b=+E.cut.pay20||0,t=a+b;return(E.
 // set-aside fund: ticked bills and installments are paid from one fund that both paydays top up
 function fundMode(){try{return E.cut.fund||'bal'}catch(e){return 'off'}}
 // direct transfers: paid straight from the payday (house share to Mom), never through the set-aside fund
-const DIRECT=['loan'],isDir=id=>DIRECT.includes(id);
+const isDir=id=>DIRECT.includes(id);
 // ┌─ Subscriptions ──────────────────────────────────────────────────────────────┐
 // │ Tracked one by one and paid from the set-aside fund through the card bills.  │
-// │ SUBS0: the starting list. SUBS: the live list, replaced by the saved one     │
-// │ from plan/subs once the database connects (09).                              │
+// │ SUBS0 (data/defaults/subscriptions.json): the starting list. SUBS: the live  │
+// │ list, replaced by the saved one from plan/subs once the database connects.   │
 // │ subOn(x, y, m): is it charged in that month. subRoute: on which date it is   │
 // │ charged, on which card statement, and which payday covers it. subsFor(k):    │
 // │ the subscriptions payday CK[k] covers.                                       │
 // └──────────────────────────────────────────────────────────────────────────────┘
-const SUBS0=[
- {id:'twitch',n:'Twitch',amt:500,card:'MariBank debit',day:28,note:'renews on the 28th'},
- {id:'docusign',n:'DocuSign',amt:870,card:'MariBank debit',day:29,note:'US$15 a month, peso amount estimated',cancel:true},
- {id:'claude',n:'Claude',amt:1440,card:'UnionBank card',day:8,note:'₱1,439.88 on the Aug statement'},
- {id:'chatgpt',n:'ChatGPT',amt:1160,card:'RCBC card',day:0,note:'about US$20, check the RCBC statement'},
- {id:'spotify',n:'Spotify',amt:0,card:'RCBC card',day:0,note:'type the amount from your RCBC statement'},
- {id:'apple',n:'Apple (iCloud, App Store)',amt:489,card:'RCBC card',day:9,note:'₱489 and ₱179 seen in Jan; check the statement'},
- {id:'grabu',n:'GrabUnlimited',amt:576,card:'card on Grab',every:'y',mon:2,note:'renews in February'},
- {id:'fshield',n:'My Family Shield Plus',amt:0,card:'RCBC card',until:'2027-01',note:'installment; the last one is on the January statement. Type the amount.'}
-];
 let SUBS=SUBS0.map(x=>({...x}));
 const subOn=(x,y,m)=>{const k=y+'-'+String(m+1).padStart(2,'0');if(x.off)return false;if(x.until&&k>x.until)return false;if(x.every==='y')return m===((+x.mon||1)-1);return true};
 // where a subscription's charge lands: debit = taken from the account that day; card = on the next statement, paid by its due date

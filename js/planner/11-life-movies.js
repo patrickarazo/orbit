@@ -13,7 +13,7 @@
 // ╟──────────────────────────────────────────────────────────────────────────────╢
 // ║ The last two } lines close the blocks opened in 10 and 09.                   ║
 // ╚══════════════════════════════════════════════════════════════════════════════╝
-let LIFE={rate:{},poster:{}},lfYr=null,lfView=(()=>{try{return localStorage.getItem('lfView')||'grid'}catch(e){return'grid'}})(),pupKey=null,ASSETS;
+let LIFE={rate:{},poster:{}},lfYr=null,lfView=(()=>{try{return localStorage.getItem(LFV_KEY)||'grid'}catch(e){return'grid'}})(),pupKey=null,ASSETS;
 (async()=>{try{ASSETS=await window.claude?.use?.('assets')}catch(e){ASSETS=null}})();
 // ┌─ Posters ────────────────────────────────────────────────────────────────────┐
 // │ pSrc(title): your uploaded poster, else the bundled file, else none (a       │
@@ -98,7 +98,7 @@ document.addEventListener('click',e=>{let b;
  if(b=e.target.closest('[data-pq]')){const [t,y]=b.dataset.pq.split('|');LIFE={...LIFE,queue:{...(LIFE.queue||{}),[norm(t)]:{title:t,y:+y,at:Date.now()}}};saveLife();renderLife();return}
  if(b=e.target.closest('[data-pqall]')){const q={...(LIFE.queue||{})};for(const x of lifeEntries().list){const k=norm(x.title);if(!pSrc(x.title)&&!q[k])q[k]={title:x.title,y:+x.d.slice(0,4),at:Date.now()}}LIFE={...LIFE,queue:q};saveLife();renderLife();return}
  if(b=e.target.closest('[data-cci]')){openSheet(b.dataset.cci);return}
- if(b=e.target.closest('[data-lfv]')){lfView=b.dataset.lfv;try{localStorage.setItem('lfView',lfView)}catch(x){}renderLife();return}
+ if(b=e.target.closest('[data-lfv]')){lfView=b.dataset.lfv;try{localStorage.setItem(LFV_KEY,lfView)}catch(x){}renderLife();return}
  if(b=e.target.closest('[data-lfgo]')){const id=b.dataset.lfgo;lfView='list';renderLife();goApp('life','lf-'+id);setTimeout(()=>{const r=$('lf-'+id);if(r){r.classList.remove('flash');void r.offsetWidth;r.classList.add('flash')}},350);return}
  if(b=e.target.closest('[data-pup]')){if(!ASSETS){lfMsg('Adding a poster works when the planner is open on claude.ai.');return}pupKey=b.dataset.pup;$('lfFile').value='';$('lfFile').click();return}
  if(b=e.target.closest('[data-prm]')){const k=norm(b.dataset.prm),old=(LIFE.poster||{})[k];const pp={...(LIFE.poster||{})};delete pp[k];LIFE={...LIFE,poster:pp};saveLife();renderLife();renderToday();if(old&&old.id&&ASSETS)ASSETS.delete(old.id).catch(()=>{});lfMsg('Poster removed.');return}

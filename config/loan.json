@@ -1,0 +1,8 @@
+{
+ "LOAN": {"balance":1060113.89,"annualRate":0.0625,"payment":15910.82,"original":1458000,"start":"2023-02-16"},
+ "EVD": [
+  ["Food",["food","dine","groc","sbux"]],
+  ["Getting around",["car","angkas","cash"]],
+  ["Health and personal care",["health"]]
+ ]
+}

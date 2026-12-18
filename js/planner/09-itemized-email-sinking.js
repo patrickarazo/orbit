@@ -17,12 +17,9 @@
 // ╚══════════════════════════════════════════════════════════════════════════════╝
 {
 // ┌─ Buckets and helpers ────────────────────────────────────────────────────────┐
-// │ SRV: the Gmail connector "Check email now" uses. guess(): picks a bucket     │
-// │ from the merchant name. Dates and times are Manila time (+8h).               │
+// │ SRV (config/buckets.json): the Gmail connector "Check email now" uses.        │
+// │ guess(): picks a bucket from the merchant name. Times are Manila (+8h).      │
 // └──────────────────────────────────────────────────────────────────────────────┘
-const SRV='Gmail a3a564af';
-const FUNDS=[{id:'sink',n:'Sinking fund'},{id:'emer',n:'Emergency fund'}];
-const SHORT={food:'GrabFood',car:'GrabCar',dine:'Dining out',groc:'Groceries',health:'Health',shop:'Shopping',home:'Home',ent:'Entertainment',angkas:'Other rides',cash:'Cash',ppl:'Gifts',sbux:'Starbucks',tech:'Gadgets',travel:'Travel',style:'Fashion',buf:'Buffer'};
 const BKT=[...L.filter(l=>['grab','day','plan'].includes(l.g)).map(l=>({id:l.id,n:SHORT[l.id]||l.n.replace(/\s*\(.*\)$/,'')})),...FUNDS];
 const bName=id=>(BKT.find(b=>b.id===id)||{n:'Unsorted'}).n;
 // an item comes out of free cash unless its bucket is a fund or a line set aside on payday
@@ -34,7 +31,6 @@ const num=s=>+String(s).replace(/,/g,'');
 const r2=v=>Math.round(v*100)/100;
 const dLbl=k=>MN[+k.slice(5,7)-1]+' '+(+k.slice(8,10));
 const wd=k=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(k+'T12:00:00').getDay()];
-const LIM=8;
 let LOG={days:{}},MC=null,busy=false,addDay=null,selDay=null,showAll=false,openIt=null,lastP=null;
 function guess(src,merch){const t=(src+' '+(merch||'')).toLowerCase();
  if(/grabmart|grocer|supermarket|savemore|sm market|puregold|robinsons supermarket/.test(t))return'groc';
@@ -105,10 +101,9 @@ async function checkMail(){if(busy)return;const S=$('itMailS'),B=$('itMailB');
  busy=false;B.disabled=false}
 
 // ┌─ Sinking pots ───────────────────────────────────────────────────────────────┐
-// │ POTS: lines that build up each payday and can be spent from later: gadgets,  │
-// │ gifts, travel, fashion. Pot balance = paid in so far - items charged to it.  │
+// │ POTS (config/buckets.json): lines that build up each payday, spent later:    │
+// │ gadgets, gifts, travel, fashion. Balance = paid in so far - items charged.   │
 // └──────────────────────────────────────────────────────────────────────────────┘
-const POTS=['tech','ppl','travel','style'];
 const shareOf=(id,h)=>{const w=cutWhen(id);return w==='s'?.5:((w==='a')===(h===0)?1:0)};
 function renderPots(){const el=$('itPots');if(!el)return;const today=new Date(new Date().toDateString()),start=CK[0]?dk(CK[0].d):'2026-12-14';
  const ps=POTS.filter(id=>cutOn(id)&&L.some(l=>l.id===id));

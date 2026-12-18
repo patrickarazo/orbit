@@ -1,0 +1,12 @@
+{
+ "SUBS0": [
+  {"id":"twitch","n":"Twitch","amt":500,"card":"MariBank debit","day":28,"note":"renews on the 28th"},
+  {"id":"docusign","n":"DocuSign","amt":870,"card":"MariBank debit","day":29,"note":"US$15 a month, peso amount estimated","cancel":true},
+  {"id":"claude","n":"Claude","amt":1440,"card":"UnionBank card","day":8,"note":"₱1,439.88 on the Aug statement"},
+  {"id":"chatgpt","n":"ChatGPT","amt":1160,"card":"RCBC card","day":0,"note":"about US$20, check the RCBC statement"},
+  {"id":"spotify","n":"Spotify","amt":0,"card":"RCBC card","day":0,"note":"type the amount from your RCBC statement"},
+  {"id":"apple","n":"Apple (iCloud, App Store)","amt":489,"card":"RCBC card","day":9,"note":"₱489 and ₱179 seen in Jan; check the statement"},
+  {"id":"grabu","n":"GrabUnlimited","amt":576,"card":"card on Grab","every":"y","mon":2,"note":"renews in February"},
+  {"id":"fshield","n":"My Family Shield Plus","amt":0,"card":"RCBC card","until":"2027-01","note":"installment; the last one is on the January statement. Type the amount."}
+ ]
+}

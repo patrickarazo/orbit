@@ -450,10 +450,15 @@
 </div></section>
 <script>
 // Loader. The files below share variables, so they run together like the single page they came
-// from: first the app shell, then everything in js/planner and data/ as ONE block, in this order,
+// from: first the app shell, then constants, config/, data/ and js/planner as ONE block, in this order,
 // then the fold-out animation. Order matters. See README.md.
 (async()=>{
  const MAIN=[
+  'js/constants.js',
+  'config/plan-lines.json','config/paydays.json','config/cards.json','config/loan.json',
+  'config/laptop-options.json','config/buckets.json',
+  'data/defaults/income.json','data/defaults/loan-essentials.json','data/defaults/subscriptions.json',
+  'data/grab-2026-by-month.json',
   'js/planner/01-plan-lines.js',
   ['H','data/history-by-category.json'],
   'js/planner/02-income-savings.js',
@@ -471,7 +476,9 @@
  const get=p=>fetch(p,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(p+' '+r.status);return r.text()});
  // A data entry is [name, file] or [name, file, key, file, ...]: it becomes `const name=<file>;`,
  // with each extra file added under its key (TX = lookups plus TX.r rows).
- const src=e=>typeof e==='string'?get(e):Promise.all(e.filter((x,i)=>i%2).map(get)).then(([b,...x])=>
+ // A plain .json path (config/, data/defaults/) holds one object whose keys are names:
+ // {"G":...,"L":...} becomes `const {G,L}=<file>;`.
+ const src=e=>typeof e==='string'?(e.endsWith('.json')?get(e).then(t=>'const {'+Object.keys(JSON.parse(t)).join(',')+'}='+t+';'):get(e)):Promise.all(e.filter((x,i)=>i%2).map(get)).then(([b,...x])=>
   'const '+e[0]+'='+(x.length?'Object.assign('+b+',{'+x.map((t,i)=>e[2+2*i]+':'+t).join(',')+'})':b)+';');
  const run=(code,name)=>{const s=document.createElement('script');s.textContent=code+'\n//# sourceURL='+name;document.body.appendChild(s)};
  try{

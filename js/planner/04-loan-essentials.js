@@ -18,15 +18,13 @@
 // ║ Laptop:   OPTS options; plan(o) gives 24 months of Mac mini and MacBook      ║
 // ║           payments.                                                          ║
 // ╚══════════════════════════════════════════════════════════════════════════════╝
-const EK='budget2027.loan.v1';
-const E0={ess:{loan:true,net:true,elec:true,water:true,mob:true,life:true,groc:true,health:true},rcbc:300000,td:50000,own:0,lump:0,extra:0};
 let E=JSON.parse(JSON.stringify(E0));
 try{const s=JSON.parse(localStorage.getItem(EK)||'null');if(s){if(typeof s.opt==='string')E.opt=s.opt;if(typeof s.nwH==='string')E.nwH=s.nwH;for(const k of['rcbc','td','own','lump','extra','mini','miniLeft','sfT','hex','nwHV','nwHS','nwO'])if(k in s)E[k]=+s[k]||0;if(s.ess&&typeof s.ess==='object')E.ess={...s.ess};if(s.end&&typeof s.end==='object')E.end={...s.end};if(s.cut&&typeof s.cut==='object')E.cut=s.cut;if(s.chk&&typeof s.chk==='object')E.chk=s.chk;if(s.spend&&typeof s.spend==='object')E.spend=s.spend;if(s.cc&&typeof s.cc==='object')E.cc=s.cc;if(s.paid&&typeof s.paid==='object')E.paid=s.paid;if(Array.isArray(s.lumps))E.lumps=s.lumps;if(Array.isArray(s.nwG))E.nwG=s.nwG}}catch(e){}
 // every E change also goes to the database (savePlan is defined further down; before then it's skipped)
 const saveE=()=>{try{localStorage.setItem(EK,JSON.stringify(E))}catch(e){}try{savePlan()}catch(e){}};
 // ┌─ Lump sums and the emergency fund target ────────────────────────────────────┐
 // │ lumps(): loan lump sums [{a amount, m month number from Jan 2027}].          │
-// │ EVD: the "basics" groups (food, getting around, health).                     │
+// │ EVD (config/loan.json): the "basics" groups (food, getting around, health).  │
 // │ essM(): ticked essentials a month. mandM(k): must-pays in month k            │
 // │ (essentials + installments, + basics if E.efB). efTarget(k, n): must-pays    │
 // │ for n months from month k.                                                   │
@@ -36,7 +34,6 @@ const saveE=()=>{try{localStorage.setItem(EK,JSON.stringify(E))}catch(e){}try{sa
 function lumps(){if(!Array.isArray(E.lumps)){E.lumps=E.lump>0?[{a:+E.lump,m:1}]:[];E.lump=0}return E.lumps.filter(x=>+x.a>0)}
 const lump27=()=>lumps().filter(x=>+x.m<=12).reduce((t,x)=>t+(+x.a),0);
 const hexV=()=>isFinite(E.hex)&&E.hex!==undefined?+E.hex:100000;
-const EVD=[['Food',['food','dine','groc','sbux']],['Getting around',['car','angkas','cash']],['Health and personal care',['health']]];
 function essM(){let t=0;for(const l of L)if(E.ess&&E.ess[l.id])t+=S[l.id]||0;return t}
 function nowK(){const d=new Date();return d.getFullYear()<2027?0:Math.min(24,(d.getFullYear()-2027)*12+d.getMonth())}
 function instArr(){const o=OPTS.find(x=>x.id===E.opt)||OPTS[0],p=plan(o);return Array.from({length:30},(_,i)=>(p.mini[i]||0)+(p.mb[i]||0))}
@@ -50,7 +47,7 @@ const tdLbl=()=>{const d=tdNext();return MN[d.getMonth()]+' '+d.getDate()+(d.get
 // │ Balance at the start of 2027, 6.25%, ₱15,910.82 a month. BASE = the as-is    │
 // │ payoff. The full payment goes to Pag-IBIG; S.loan is only your share of it.  │
 // └──────────────────────────────────────────────────────────────────────────────┘
-const LB=1060113.89,LR=0.0625/12,LP=15910.82;
+const LB=LOAN.balance,LR=LOAN.annualRate/12,LP=LOAN.payment;
 function amort(bal,pay){let m=0,int=0;while(bal>0.005&&m<600){const i=bal*LR;int+=i;bal=bal+i-pay;m++}return{m,int}}
 const BASE=amort(LB,LP);
 const ym=m=>{const d=new Date(2027,0+m-1,1);return d.toLocaleString('en-US',{month:'short',year:'numeric'})};
@@ -88,7 +85,7 @@ function renderLoan(){
 // │ renderAm(): balance line (dashed = as is), yearly principal/interest bars,   │
 // │ hover tooltips. Redraws on resize.                                           │
 // └──────────────────────────────────────────────────────────────────────────────┘
-const LORIG=1458000,LSTART=new Date(2023,1,16);
+const LORIG=LOAN.original,LSTART=new Date(LOAN.start+'T00:00:00');
 function amSched(bal,pay,ls){ls=ls||[];const r=[];let m=0;while(bal>0.005&&m<600){let l=0;for(const x of ls)if(+x.m===m+1)l+=+x.a||0;l=Math.min(l,bal);bal-=l;const i=bal*LR,pp=Math.min(bal,Math.max(0,pay-i));bal-=pp;r.push({m:m+1,i,p:pp,l,b:bal});m++;if(bal<=0.005)break}return r}
 const amDate=m=>new Date(2027,m-1,1),amLbl=m=>{const d=amDate(m);return MN[d.getMonth()]+' '+d.getFullYear()};
 const amYM=n=>{const y=Math.floor(n/12),mo=n%12;return (y?y+(y>1?' years':' year'):'')+(y&&mo?' ':'')+(mo?mo+(mo>1?' months':' month'):'')};
@@ -163,22 +160,9 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||(t.datase
 // │ E.mini / E.miniLeft: the Mac mini payment and payments left.                 │
 // │ plan(o) -> {mini[24], mb[24], st, ml}: monthly amounts from Jan 2027.        │
 // └──────────────────────────────────────────────────────────────────────────────┘
-const OPTS=[
-{id:'none',n:'No new laptop',d:'Keep using what you have',price:0},
-{id:'a13-12',n:'13" M5 512GB, 12 months',d:'Starts Jan 2027 · 0%',price:83490,term:12,start:0},
-{id:'a13-18',n:'13" M5 512GB, 18 months',d:'Starts Jan 2027 · 0%',price:83490,term:18,start:0},
-{id:'a13-24',n:'13" M5 512GB, 24 months',d:'Starts Jan 2027 · 0%',price:83490,term:24,start:0},
-{id:'a15-12',n:'15" M5, 12 months',d:'Starts Jan 2027 · 0%',price:98490,term:12,start:0},
-{id:'a15-18',n:'15" M5, 18 months',d:'Starts Jan 2027 · 0%',price:98490,term:18,start:0},
-{id:'a15-24',n:'15" M5, 24 months',d:'Starts Jan 2027 · 0%',price:98490,term:24,start:0},
-{id:'wait13',n:'Wait, then 13" over 12 months',d:'Starts the month after the Mac mini ends · the 0% promo ends Mar 29, 2027, so terms may differ',price:83490,term:12,start:'after'},
-{id:'used',n:'Used 13" on Carousell, cash',d:'Warranty to Sep 2027 · no installment',price:68990,cash:true},
-{id:'cash13',n:'13" M5 512GB, cash',d:'No installment',price:83490,cash:true}
-];
 if(!('mini' in E))E.mini=4167;if(!('miniLeft' in E))E.miniLeft=10;if(!E.opt)E.opt='none';
-const MS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const mlab=i=>MS[i%12]+' '+(2027+Math.floor(i/12));
-$('tlx').innerHTML=Array.from({length:24},(_,i)=>`<span>${i%3===0?MS[i%12][0]+(i%12===0?"'"+String(27+i/12):''):''}</span>`).join('');
+const mlab=i=>MN[i%12]+' '+(2027+Math.floor(i/12));
+$('tlx').innerHTML=Array.from({length:24},(_,i)=>`<span>${i%3===0?MN[i%12][0]+(i%12===0?"'"+String(27+i/12):''):''}</span>`).join('');
 function plan(o){
  const ml=Math.max(0,Math.round(E.miniLeft)),mini=Array.from({length:24},(_,i)=>i<ml?E.mini:0);
  let st=o.start==='after'?ml:o.start||0;const mb=Array.from({length:24},(_,i)=>o.term&&i>=st&&i<st+o.term?o.price/o.term:0);
