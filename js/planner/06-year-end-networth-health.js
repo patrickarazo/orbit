@@ -278,7 +278,8 @@ function renderHealth() {
     `<div class="card mht"><span class="lbl">Kept for good in 2027</span><div class="big">${P(yr)}</div>${st(sv / (pay || 1) >= 0.2 ? '' : 'warn', `${Math.round((sv / (pay || 1)) * 100)}% of take-home`)}<div class="sub">${P(sv)} a month saved first. The sinking pots (${P(pots)} a month for gadgets, gifts, travel and fashion) don't count: that money is meant to be spent.</div></div>` +
     `<div class="card mht"><span class="lbl">Must-pays covered if pay stopped</span><div class="big">${cov.toFixed(1)}<small>months</small></div>${st(cov >= 6 ? '' : cov >= 3 ? 'warn' : 'bad', cov >= 6 ? 'Fully covered' : cov >= 3 ? 'Past 3 months, aim for 6' : 'Under 3 months')}<div class="sub">${P(have)} emergency money (savings minus the ${P(hexV())} Hexagon minimum) ÷ ${P(mm)} a month of bills and running installments${E.efB ? ', food and transport' : ''}.</div></div>` +
     `<div class="card mht"><span class="lbl">Free to spend after basics</span><div class="big">${P(disc)}<small>a month</small></div>${st(sl0 >= 4000 ? '' : sl0 >= 0 ? 'warn' : 'bad', sl0 >= 4000 ? 'Comfortable' : sl0 >= 0 ? 'Thin' : `Plan runs ${P(-sl0)} short`)}<div class="sub">${mlab(kk)}: ${P(free)} free cash after bills, installments and savings, minus ${P(bas)} planned for food, getting around and health. Family support, shopping and the other free-cash lines need ${P(oth0)} of what's left.</div></div>`;
-  // emergency fund
+  // ┌─ Emergency fund ───────────────────────────────────────────────────────────┐
+  // └────────────────────────────────────────────────────────────────────────────┘
   const steps = [];
   for (let j = k; j <= Math.max(k, 24); j += 3) {
     const v = efTarget(j);
@@ -298,7 +299,8 @@ function renderHealth() {
  <p class="mhnote">${have >= tgt ? `<b>Fully funded</b>, ${P(have - tgt)} above the target.` : have >= m3 ? `<b>Past the 3-month milestone.</b> ${P(need)} to go${sv ? `, about ${mo(need)} months of your savings` : ''}.` : `<b>${P(need3)} to the 3-month milestone</b>${sv ? `, about ${mo(need3)} months of your savings` : ''}, then ${P(tgt - m3)} more for six.`}</p>
  <div style="margin-top:12px">${steps.map(([j, v]) => `<div class="mhstep ${j === k ? 'now' : ''}"><span>From ${mlab(j)}</span><i style="width:${(v / hi) * 100}%"></i><span class="n">${P(v)}</span></div>`).join('')}${Math.abs(floor - steps[steps.length - 1][1]) > 0.5 ? `<div class="mhstep"><span>After</span><i style="width:${(floor / hi) * 100}%"></i><span class="n">${P(floor)}</span></div>` : ''}</div>
  ${E.rcbc === 300000 && E.td === 50000 && !E.own ? `<p class="mhnote" style="color:var(--ink)"><b>Check these balances.</b> They're still the starting numbers the planner came with, so the fund may look healthier than it is.</p>` : ''}<p class="mhnote">Balances come from <a href="#loan">Loan and essentials</a> (RCBC savings ${P(+E.rcbc || 0)}, time deposit ${P(+E.td || 0)}, other ${P(+E.own || 0)}). If those aren't today's numbers, update them there and this redraws.</p>`;
-  // everyday split
+  // ┌─ Everyday split ───────────────────────────────────────────────────────────┐
+  // └────────────────────────────────────────────────────────────────────────────┘
   const nm = (id) => (L.find((l) => l.id === id) || {}).n || id,
     others = L.filter(
       (l) =>
@@ -322,7 +324,8 @@ function renderHealth() {
  <div class="mhr"><span>Other things paid from free cash<small>${others.map((l) => esc(l.n)).join(', ') || 'None'}</small></span><span class="n">${P(oth)}</span><span class="n"></span></div>
  <div class="mhr tot"><span>Slack, unplanned<small>Free cash ${P(free)} a month (${mlab(kk)}) minus all of the above</small></span><span class="n" style="${slack < 0 ? 'color:var(--red)' : ''}">${P(slack)}</span><span class="n" style="${slackR < 0 ? 'color:var(--red)' : ''}">${P(slackR)}</span></div>
  <p class="mhnote">${food.o > food.p * 1.2 ? `<b>Food is the gap.</b> 2026 ran ${P(food.o)} a month on food against ${P(food.p)} planned. At 2026 pace the slack is ${P(slackR)}. ` : ''}${fair > 0 ? `To keep about ${P(4500)} of slack, food can take up to <b>${P(fair)}</b> a month with everything else as planned.` : `<b>The plan doesn't balance yet:</b> even with food at zero, the other lines use up the free cash. Something has to give: a bigger take-home share for free cash (lower savings or sinking pots), or smaller other lines.`} Set amounts with the GrabFood and dining sliders in <a href="#spend">Grab and categories</a>.</p>`;
-  // tech
+  // ┌─ Tech in 2027 ─────────────────────────────────────────────────────────────┐
+  // └────────────────────────────────────────────────────────────────────────────┘
   const mini = ia
       .slice(0, 12)
       .reduce((t, v, i) => t + ((+E.miniLeft || 0) > i ? +E.mini || 0 : 0), 0),

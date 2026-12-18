@@ -4,8 +4,10 @@
 // ╟──────────────────────────────────────────────────────────────────────────────╢
 // ║ Words used in this file:                                                     ║
 // ║ - Two paydays a month: "a" mid-month (amount E.cut.pay5) and "b" month-end   ║
-// ║   (E.cut.pay20). A line is paid on a, b or split "s".                        ║
+// ║   (E.cut.pay20). A line is paid on a, b or split "s". Defaults: CUT_DEF      ║
+// ║   (config/paydays.json).                                                     ║
 // ║ - Ticked (cutOn): paid from the payday. Unticked: comes out of free cash.    ║
+// ║   Ticked by default: the NC_BILL groups and installments.                    ║
 // ║ - Set-aside fund (E.cut.fund = "bal" | "even" | "off"): all ticked bills go  ║
 // ║   into one fund that both paydays top up.                                    ║
 // ║ - Direct: the house share to Mom goes straight from the payday.              ║
@@ -220,7 +222,7 @@ const cutSave = () => {
 // ┌─ Payday check-ins (#checkin) ────────────────────────────────────────────────┐
 // │ E.chk[paydayId] = {r received, s to savings, m to Mom, f to the fund}. A     │
 // │ blank box means "as planned". ckPlan() gets the plan per payday from         │
-// │ mcData() (08). The Dec 2026 trial paydays borrow Dec 2027's plan.            │
+// │ mcData() (08).                                                               │
 // └──────────────────────────────────────────────────────────────────────────────┘
 if (!E.chk || typeof E.chk !== 'object') E.chk = {};
 const ckId = (k) => CK[+k].id;
@@ -228,7 +230,10 @@ const ckPl = (P, k) => {
   const x = P[CK[+k].pk],
     c = CK[+k];
   if (!x || !c.pre || !cutOn('inst')) return x;
-  // 2026 trial paydays borrow December 2027's plan; swap in the installments actually running now
+  // ┌─ Dec 2026 trial paydays ───────────────────────────────────────────────────┐
+  // │ They borrow December 2027's plan; swap in the installments actually        │
+  // │ running now.                                                               │
+  // └────────────────────────────────────────────────────────────────────────────┘
   try {
     const o = OPTS.find((z) => z.id === E.opt) || OPTS[0],
       p = plan(o),
@@ -315,7 +320,8 @@ function renderCk() {
     nRows++;
     if (has) logged++;
     const got = (f) => a[f] != null && a[f] !== '';
-    // only what was actually typed counts here
+    // ┌─ Only what was actually typed counts here ───────────────────────────────┐
+    // └──────────────────────────────────────────────────────────────────────────┘
     if (got('s')) {
       tot.sv[0] += sv;
       tot.sv[1] += pl.sv;
@@ -390,15 +396,17 @@ function renderCk() {
 }
 
 // ┌─ Credit cards (#cards) ──────────────────────────────────────────────────────┐
-// │ CCS (config/cards.json): statement day sd, due(y, m). ccBy(): pay two        │
-// │ working days before the due date. E.cc = {mode, b: {card: {s statement,      │
-// │ u charges since the statement}}, acct}. Also tags statement, due and pay     │
-// │ days in the weekly calendar.                                                 │
+// │ CCS (config/cards.json): statement around day sd of each month. Due: dueDay, │
+// │ dueMonths months later (UB the 28th of the same month, RCBC the 4th of the   │
+// │ next, from the Dec 2026 e-statements). c.due(y, m) is built from those       │
+// │ below.                                                                       │
+// │ ccBy(): pay two working days before the due date.                            │
+// │ E.cc = {mode, b: {card: {s statement, u charges since the statement}},       │
+// │ acct}. Also tags statement, due and pay days in the weekly calendar.         │
 // └──────────────────────────────────────────────────────────────────────────────┘
 if (!E.cc || typeof E.cc !== 'object') E.cc = {};
-// statement around sd of each month; due: UB the 28th of the same month, RCBC the 4th of the next month (from the Dec 2026 e-statements)
-for (const c of CCS) c.due = (y, m) => new Date(y, m + c.dueMonths, c.dueDay); // due rule from config/cards.json
-const ccBy = (d) => prevWork(prevWork(d)); // pay 2 working days before the due date
+for (const c of CCS) c.due = (y, m) => new Date(y, m + c.dueMonths, c.dueDay);
+const ccBy = (d) => prevWork(prevWork(d));
 const ccMode = () => (['due', '23', '26'].includes(E.cc.mode) ? E.cc.mode : 'due');
 function ccPayDate(c) {
   const m = ccMode();
@@ -662,7 +670,7 @@ function renderFund() {
 }
 // ┌─ Bills checklist, per month ─────────────────────────────────────────────────┐
 // │ E.paid["YYYY-MM"][itemId] = true. Split bills get a tick per payday          │
-// │ (itemId.a / itemId.b). Meralco and water are split by account.               │
+// │ (itemId.a / itemId.b).                                                       │
 // └──────────────────────────────────────────────────────────────────────────────┘
 if (!E.paid || typeof E.paid !== 'object') E.paid = {};
 let blM = null;
@@ -671,7 +679,10 @@ function blItems(y, m) {
       (r) => cutOn(r.id) && r.v && !['tech', 'ppl', 'travel', 'style'].includes(r.id),
     ),
     it = [];
-  // utilities split by account: Meralco by each meter's share of usage (Room B ~124, Ground Floor ~118, 2A ~82 kWh a month), water evenly
+  // ┌─ Utilities split by account ───────────────────────────────────────────────┐
+  // │ Meralco by each meter's share of usage (Room B ~124, Ground Floor ~118, 2A │
+  // │ ~82 kWh a month); water evenly.                                            │
+  // └────────────────────────────────────────────────────────────────────────────┘
   const SUB = {
     elec: [
       ['rb', 'Room B', 124],
@@ -927,7 +938,8 @@ function renderWk() {
     `${days.length} days · ${peso(free)} free cash · about ${peso(per * 7)} a week` + instNote(x);
   $('wkPrev').disabled = wkP === 0;
   $('wkNext').disabled = wkP === CK.length - 1;
-  // group into Mon-Sun weeks
+  // ┌─ Group into Mon-Sun weeks ─────────────────────────────────────────────────┐
+  // └────────────────────────────────────────────────────────────────────────────┘
   const weeks = [];
   for (const d of days) {
     const w = (d.getDay() + 6) % 7;
@@ -969,8 +981,7 @@ function renderWk() {
   )
     $('wkGrid').innerHTML = rows.join('');
   else {
-    /* keep focus while typing: update week summaries only */ const ws =
-      document.querySelectorAll('#wkGrid .wks');
+    const ws = document.querySelectorAll('#wkGrid .wks');
     const tmp = document.createElement('div');
     tmp.innerHTML = rows.join('');
     tmp.querySelectorAll('.wks').forEach((n, i) => {

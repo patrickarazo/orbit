@@ -3,20 +3,19 @@
 // ║ Installments (#inst)                                                         ║
 // ╟──────────────────────────────────────────────────────────────────────────────╢
 // ║ Defines E, the settings object for everything that is not a budget line or   ║
-// ║ income. Saved in localStorage "budget2027.loan.v1" and in plan/main. Later   ║
-// ║ files add their own parts:                                                   ║
+// ║ income. Starts from E0 (data/defaults/loan-essentials.json); saved in        ║
+// ║ localStorage (EK) and in plan/main. Later files add their own parts:         ║
 // ║   E.cut payday budget, E.chk check-ins, E.cc cards, E.paid bills, E.spend    ║
 // ║   daily spend (all 07), E.end (06), E.nw* net worth (06)                     ║
-// ║                                                                              ║
-// ║ saveE(): save E here and to the database. Call it after any change to E.     ║
 // ╟──────────────────────────────────────────────────────────────────────────────╢
-// ║ Loan:     LB balance, LR monthly rate (6.25% a year), LP payment. amSched()  ║
-// ║           gives the payment schedule with extra payments and lump sums.      ║
+// ║ Loan:     LOAN (config/loan.json): LB balance, LR monthly rate, LP payment.  ║
+// ║           amSched() gives the payment schedule with extra payments and lump  ║
+// ║           sums.                                                              ║
 // ║ Savings:  efTarget() = the next 6 months of essentials plus installments.    ║
 // ║           hexV() = the Hexagon minimum kept in RCBC (default ₱100,000), not  ║
 // ║           counted as emergency money.                                        ║
-// ║ Laptop:   OPTS options; plan(o) gives 24 months of Mac mini and MacBook      ║
-// ║           payments.                                                          ║
+// ║ Laptop:   OPTS (config/laptop-options.json); plan(o) gives 24 months of Mac  ║
+// ║           mini and MacBook payments.                                         ║
 // ╚══════════════════════════════════════════════════════════════════════════════╝
 let E = JSON.parse(JSON.stringify(E0));
 try {
@@ -50,7 +49,10 @@ try {
     if (Array.isArray(s.nwG)) E.nwG = s.nwG;
   }
 } catch (e) {}
-// every E change also goes to the database (savePlan is defined further down; before then it's skipped)
+// ┌─ saveE(): save E here and to the database ───────────────────────────────────┐
+// │ Call it after any change to E. savePlan() is defined in 05; before then the  │
+// │ database part is skipped.                                                    │
+// └──────────────────────────────────────────────────────────────────────────────┘
 const saveE = () => {
   try {
     localStorage.setItem(EK, JSON.stringify(E));
@@ -123,8 +125,8 @@ const tdLbl = () => {
   );
 };
 // ┌─ Housing loan (Pag-IBIG) ────────────────────────────────────────────────────┐
-// │ Balance at the start of 2027, 6.25%, ₱15,910.82 a month. BASE = the as-is    │
-// │ payoff. The full payment goes to Pag-IBIG; S.loan is only your share of it.  │
+// │ Terms from config/loan.json. BASE = the as-is payoff. The full payment goes  │
+// │ to Pag-IBIG; S.loan is only your share of it.                                │
 // └──────────────────────────────────────────────────────────────────────────────┘
 const LB = LOAN.balance,
   LR = LOAN.annualRate / 12,
@@ -313,7 +315,8 @@ function renderAm() {
   $('amNote').textContent =
     `Your share only decides who pays; the full ${peso(LP)} goes to Pag-IBIG either way, so raising your share doesn't change the payoff date. Only paying more than ${peso(LP)} a month, or a lump sum, shortens it.`;
   $('amSum').textContent = `${amLbl(1)} to ${amLbl(n)}`;
-  // balance chart
+  // ┌─ Balance chart ────────────────────────────────────────────────────────────┐
+  // └────────────────────────────────────────────────────────────────────────────┘
   const w = sv.clientWidth,
     h = sv.clientHeight || 300,
     pl = 60,
@@ -379,7 +382,8 @@ function renderAm() {
     t.style.left = Math.max(0, x) + 'px';
     t.style.top = '10px';
   };
-  // yearly bars
+  // ┌─ Yearly bars ──────────────────────────────────────────────────────────────┐
+  // └────────────────────────────────────────────────────────────────────────────┘
   const ys = {};
   for (const x of cur) {
     const y = amDate(x.m).getFullYear();
@@ -556,8 +560,9 @@ document.addEventListener('change', (e) => {
 });
 
 // ┌─ Installments: laptop options (#inst) ───────────────────────────────────────┐
-// │ Each option: price, and either term (months at 0%) with a start month, or    │
-// │ cash:true. start "after" waits until the Mac mini installment ends.          │
+// │ OPTS (config/laptop-options.json). Each option: price, and either term       │
+// │ (months at 0%) with a start month, or cash:true. start "after" waits until   │
+// │ the Mac mini installment ends.                                               │
 // │ E.mini / E.miniLeft: the Mac mini payment and payments left.                 │
 // │ plan(o) -> {mini[24], mb[24], st, ml}: monthly amounts from Jan 2027.        │
 // └──────────────────────────────────────────────────────────────────────────────┘

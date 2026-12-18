@@ -9,7 +9,7 @@
 // ║ - savePlan(): saves {S, I, E} to plan/main, 700ms after the last change      ║
 // ╟──────────────────────────────────────────────────────────────────────────────╢
 // ║ Database docs: actuals/<YYYY-MM>, cash/<id>, plan/main                       ║
-// ║ Browser copies: "budget2027.actuals.v1", "budget2027.cash.v1"                ║
+// ║ Browser copies: AKEY and CKEY (js/constants.js)                              ║
 // ╚══════════════════════════════════════════════════════════════════════════════╝
 let A = {},
   cur = Math.min(11, new Date().getFullYear() > 2026 ? new Date().getMonth() : 0),
@@ -196,8 +196,9 @@ document.addEventListener('click', (e) => {
 
 // ┌─ Cash log ───────────────────────────────────────────────────────────────────┐
 // │ Entry: {id, k: "w" withdrawal | "s" spend, amt, d "2027-MM-DD", t time       │
-// │ added, note, cat}. Withdrawals set the Cash line's actual; spends show where │
-// │ the cash went. What is left is "Not accounted for".                          │
+// │ added, note, cat}. CATS (config/buckets.json) are the spend categories.      │
+// │ Withdrawals set the Cash line's actual; spends show where the cash went.     │
+// │ What is left is "Not accounted for".                                         │
 // └──────────────────────────────────────────────────────────────────────────────┘
 let C = [],
   cType = 'w',

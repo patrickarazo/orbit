@@ -5,9 +5,10 @@
 // ║ Defines:                                                                     ║
 // ║ - I: income settings. pay (take-home a month), thir (13th month, November),  ║
 // ║   bonus and allow (uniform allowance, both September), save (moved to        ║
-// ║   savings each month), and thirOn / bonusOn / allowOn switches. Saved in     ║
-// ║   localStorage "budget2027.income.v1" and in plan/main.                      ║
-// ║ - MN (js/constants.js): month names. yr: the year History (03) shows.        ║
+// ║   savings each month), and thirOn / bonusOn / allowOn switches. Starts from  ║
+// ║   I0 (data/defaults/income.json); saved in localStorage (IKEY) and in        ║
+// ║   plan/main.                                                                 ║
+// ║ - yr: the year History (03) shows.                                           ║
 // ║ - incMonths(), instMonths(): money in, and installments, per month of 2027   ║
 // ║ - renderInc(): called by render(). bars(): bar-list helper.                  ║
 // ╚══════════════════════════════════════════════════════════════════════════════╝

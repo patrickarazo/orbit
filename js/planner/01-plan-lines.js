@@ -1,14 +1,15 @@
 // ╔═ 01 · 2027 plan: budget lines and render() ══════════════════════════════════╗
 // ║ View: Money > 2027 plan (#plan)                                              ║
-// ║ First file of the planner block. Everything below it can use what is defined ║
-// ║ here.                                                                        ║
 // ╟──────────────────────────────────────────────────────────────────────────────╢
-// ║ Defines, used all over:                                                      ║
-// ║ - G: groups of lines (name n, colour c). G, L: config/plan-lines.json        ║
+// ║ From config/plan-lines.json:                                                 ║
+// ║ - G: groups of lines (name n, colour c)                                      ║
 // ║ - L: every budget line. id, group g, name n, 2027 plan p, 2026 monthly       ║
 // ║   average o, a=1 if the 2026 figure is a guess, t = note shown under it.     ║
+// ║ - AVG (average order / ride cost), pre (Grab presets), DIRECT                ║
+// ╟──────────────────────────────────────────────────────────────────────────────╢
+// ║ Defines, used all over:                                                      ║
 // ║ - S: the current plan amount for each line id (S.food, S.loan, ...). Saved   ║
-// ║   in localStorage "budget2027.v1" and in plan/main (see 05).                 ║
+// ║   in localStorage (KEY) and in plan/main (see 05).                           ║
 // ║ - $(id) = getElementById, peso(n) = "₱12,345.67"                             ║
 // ║ - set(id, value): the one way to change a plan amount (undo + save + redraw) ║
 // ║ - render(): the main redraw. Call it after any data change.                  ║
@@ -18,9 +19,7 @@
 // ║ That works because they only run once everything has loaded: the first       ║
 // ║ render() call is at the end of 08.                                           ║
 // ╚══════════════════════════════════════════════════════════════════════════════╝
-// ┌─ 2026 Grab history, saved plan, undo ────────────────────────────────────────┐
-// │ HF / HC (data/grab-2026-by-month.json): GrabFood and GrabCar per month       │
-// │ in 2026. AVG (config): average order / ride cost, for "about N orders".      │
+// ┌─ Saved plan, undo, helpers ──────────────────────────────────────────────────┐
 // │ S starts as the draft (each line's p), then the saved plan is laid on top.   │
 // │ hist: undo stack of earlier S copies, at most 100.                           │
 // └──────────────────────────────────────────────────────────────────────────────┘
@@ -86,6 +85,8 @@ $('lines').innerHTML = groups
   .join('');
 
 // ┌─ Grab cards: presets and history bars ───────────────────────────────────────┐
+// │ HF / HC (data/grab-2026-by-month.json): GrabFood and GrabCar per month in    │
+// │ 2026. drawHist() marks the months over the cap.                              │
 // └──────────────────────────────────────────────────────────────────────────────┘
 for (const k of ['food', 'car'])
   $(k + 'P').innerHTML = pre[k]
@@ -109,11 +110,16 @@ function drawHist(el, data, cap) {
 }
 
 // ┌─ Payday helpers (used by 07, 08, 09) ────────────────────────────────────────┐
-// │ Two paydays a month. h = 0 is mid-month, h = 1 is month-end.                 │
-// │ The settings live in E.cut (see 07). These are here because render() needs   │
-// │ them.                                                                        │
+// │ Two paydays a month. h = 0 is mid-month, h = 1 is month-end. The settings    │
+// │ live in E.cut (see 07); these are here because render() needs them.          │
+// │                                                                              │
+// │ svShare(h): share of the monthly savings taken from payday h. By payday      │
+// │ size, unless set to half each.                                               │
+// │ fundMode(): the set-aside fund. Ticked bills and installments are paid from  │
+// │ one fund that both paydays top up.                                           │
+// │ isDir(id): direct transfers (DIRECT, the house share to Mom), paid straight  │
+// │ from the payday, never through the set-aside fund.                           │
 // └──────────────────────────────────────────────────────────────────────────────┘
-// share of monthly savings taken from a payday: by payday size unless set to half each
 function svShare(h) {
   try {
     const a = +E.cut.pay5 || 0,
@@ -124,7 +130,6 @@ function svShare(h) {
     return 0.5;
   }
 }
-// set-aside fund: ticked bills and installments are paid from one fund that both paydays top up
 function fundMode() {
   try {
     return E.cut.fund || 'bal';
@@ -132,15 +137,13 @@ function fundMode() {
     return 'off';
   }
 }
-// direct transfers: paid straight from the payday (house share to Mom), never through the set-aside fund
 const isDir = (id) => DIRECT.includes(id);
 // ┌─ Subscriptions ──────────────────────────────────────────────────────────────┐
 // │ Tracked one by one and paid from the set-aside fund through the card bills.  │
 // │ SUBS0 (data/defaults/subscriptions.json): the starting list. SUBS: the live  │
-// │ list, replaced by the saved one from plan/subs once the database connects.   │
-// │ subOn(x, y, m): is it charged in that month. subRoute: on which date it is   │
-// │ charged, on which card statement, and which payday covers it. subsFor(k):    │
-// │ the subscriptions payday CK[k] covers.                                       │
+// │ list, replaced by the saved one from plan/subs once the database connects    │
+// │ (09).                                                                        │
+// │ subOn(x, y, m): is it charged in that month.                                 │
 // └──────────────────────────────────────────────────────────────────────────────┘
 let SUBS = SUBS0.map((x) => ({ ...x }));
 const subOn = (x, y, m) => {
@@ -150,7 +153,13 @@ const subOn = (x, y, m) => {
   if (x.every === 'y') return m === (+x.mon || 1) - 1;
   return true;
 };
-// where a subscription's charge lands: debit = taken from the account that day; card = on the next statement, paid by its due date
+// ┌─ Where a subscription's charge lands ────────────────────────────────────────┐
+// │ Debit: taken from the account that day. Card: on the next statement, paid by │
+// │ its due date.                                                                │
+// │ subRoute(x, y, m): charge date, statement, due date and which payday covers  │
+// │ it. subsFor(k): the subscriptions payday CK[k] covers. subsCkHtml(k): their  │
+// │ rows in a check-in.                                                          │
+// └──────────────────────────────────────────────────────────────────────────────┘
 const ordN = (d) =>
   d +
   (d % 10 === 1 && d !== 11
@@ -272,7 +281,8 @@ const subMonthly = () =>
 // │ fundSplit(T): splits a monthly set-aside total T across the two paydays so   │
 // │ both are left with about the same, or 50/50 when fund mode is "even".        │
 // │ LA(id): a line's amount; for the loan, plus any extra payment.               │
-// │ bud(): monthly total the payday budget counts (ticked lines + Net Cash).     │
+// │ bud(): what the payday budget counts: ticked lines (bills) plus the Net Cash │
+// │ allowance.                                                                   │
 // └──────────────────────────────────────────────────────────────────────────────┘
 function dirAmt(h) {
   let t = 0;
@@ -294,7 +304,6 @@ function fundSplit(T) {
   const c5 = Math.min(T, Math.max(0, (T + n5 - n20) / 2));
   return [c5, T - c5];
 }
-// what the payday budget counts: ticked lines (bills) plus the Net Cash allowance
 const LA = (id) => (S[id] || 0) + (id === 'loan' ? +E.extra || 0 : 0);
 function bud() {
   try {

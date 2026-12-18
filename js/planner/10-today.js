@@ -2,13 +2,14 @@
 // ║ View: Today > Today (#today)                                                 ║
 // ║                                                                              ║
 // ║ Opens a second { block, which closes at the end of 11-life-movies.js. That   ║
-// ║ lets 10 and 11 share goApp, isCinema and renderToday.                        ║
+// ║ lets 10 and 11 share goApp, isCinema and renderToday. data/movies/*.json     ║
+// ║ load in between (MV0, MVC0, POSTERS).                                        ║
 // ╚══════════════════════════════════════════════════════════════════════════════╝
 {
-  // ┌─ Jumping to other views ─────────────────────────────────────────────────────┐
-  // │ goItem(day, id): opens a purchase in the Free cash list, in the right payday │
-  // │ period.                                                                      │
-  // └──────────────────────────────────────────────────────────────────────────────┘
+  // ┌─ Jumping to other views ───────────────────────────────────────────────────┐
+  // │ goItem(day, id): opens a purchase in the Free cash list, in the right      │
+  // │ payday period.                                                             │
+  // └────────────────────────────────────────────────────────────────────────────┘
   const goApp = (v, s) => {
     if (window.APP) window.APP.go(v, s);
   };
@@ -30,11 +31,11 @@
   }
   const isCinema = (x) =>
     !!x.mv || (x.b === 'ent' && /cinema|theat|snacktime|imax/i.test(String(x.src || '')));
-  // ┌─ renderToday() ──────────────────────────────────────────────────────────────┐
-  // │ Greeting, spent today, left this payday period (same sum as Free cash in     │
-  // │ 07), a per-day pace, the next payday, the 6 latest purchases (cinema ones    │
-  // │ open Life), and the last movie watched.                                      │
-  // └──────────────────────────────────────────────────────────────────────────────┘
+  // ┌─ renderToday() ────────────────────────────────────────────────────────────┐
+  // │ Greeting, spent today, left this payday period (same sum as Free cash in   │
+  // │ 07), a per-day pace, the next payday, the latest purchases and the last    │
+  // │ movie watched.                                                             │
+  // └────────────────────────────────────────────────────────────────────────────┘
   function renderToday() {
     const el = $('tdLeft');
     if (!el) return;
@@ -117,7 +118,8 @@
       $('tdPay').textContent = '–';
       $('tdPayS').textContent = '';
     }
-    // latest purchases across the daily log
+    // ┌─ Latest 6 purchases across the daily log (cinema ones open Life) ────────┐
+    // └──────────────────────────────────────────────────────────────────────────┘
     const all = [];
     for (const d of Object.keys(LOG.days || {})) for (const x of dayItems(d)) all.push({ d, x });
     all.sort((p, q) => (q.d + (q.x.t || '')).localeCompare(p.d + (p.x.t || '')));
@@ -132,7 +134,8 @@
           })
           .join('')
       : '<p class="note" style="margin:0">Nothing logged yet. The nightly email sync fills this in.</p>';
-    // life card
+    // ┌─ Life card: the last movie watched ──────────────────────────────────────┐
+    // └──────────────────────────────────────────────────────────────────────────┘
     const es = lifeEntries().list,
       y = String(today.getFullYear()),
       ly = es.filter((e) => e.d.slice(0, 4) === y),
@@ -141,6 +144,3 @@
       ? `<div class="tdpost">${posterHtml(last, `data-golife="${esc(last.id)}"`)}<div><span class="lbl2">Last watched</span><h4 style="margin:6px 0 2px;font-size:20px;font-weight:600;letter-spacing:-.02em">${esc(last.title)}</h4><div class="lfmeta">${dLbl(last.d)} · ${esc(last.br)}${last.tix === 1 ? ' · Solo' : ` · ${last.tix} tickets`}</div>${starHtml(last.id)}</div></div><p class="note">${ly.length ? `${ly.length} movie${ly.length > 1 ? 's' : ''} in ${y}, ${peso(ly.reduce((t, e) => t + e.paid, 0)).replace(/\.00$/, '')} including snacks.` : `No movies logged in ${y} yet.`}</p>`
       : '<p class="note" style="margin:0">No movies yet.</p>';
   }
-  // ┌─ Continues in 11-life-movies.js ─────────────────────────────────────────────┐
-  // │ data/movies/*.json load in between (MV0, MVC0, POSTERS).                     │
-  // └──────────────────────────────────────────────────────────────────────────────┘

@@ -189,8 +189,8 @@ const starHtml = (id) => {
 };
 const ENT = () => TX.c.indexOf('Entertainment & events');
 // ┌─ renderLife() ───────────────────────────────────────────────────────────────┐
-// │ Year tabs, four stat cards, the list or the poster grid (localStorage        │
-// │ "lfView"), monthly spend vs the Entertainment line, and the counter charges. │
+// │ Year tabs, four stat cards, the list or the poster grid (saved under         │
+// │ LFV_KEY), monthly spend vs the Entertainment line, and the counter charges.  │
 // └──────────────────────────────────────────────────────────────────────────────┘
 function renderLife() {
   const box = $('lfList');
@@ -241,7 +241,8 @@ function renderLife() {
     `<div class="card"><span class="lbl2">At the cinema</span><b>${P(tot)}</b><small>${lfYr === 'all' ? '' : `about ${P(tot / months)} a month against the ${P(bud)} Entertainment budget`}</small></div>` +
     `<div class="card"><span class="lbl2">Snacks</span><b>${P(food)}</b><small>${paid ? Math.round((food / paid) * 100) : 0}% of booked spend · popcorn on ${L1.filter((e) => /popcorn|combo|treat/i.test(e.food.join(' '))).length} of ${L1.length}</small></div>` +
     `<div class="card"><span class="lbl2">Usual spot</span><b style="font-size:clamp(20px,2vw,24px);line-height:1.25">${esc(topB ? topB[0] : '–')}</b><small>${topB ? `${topB[1]} of ${L1.length} visits` : ''}${dc ? ` · Director's Club ${dc}×` : ''}${imax ? ` · IMAX ${imax}×` : ''}</small></div>`;
-  // list by month
+  // ┌─ List by month ────────────────────────────────────────────────────────────┐
+  // └────────────────────────────────────────────────────────────────────────────┘
   let html = '',
     lastM = '';
   const byM = {};
@@ -316,7 +317,8 @@ function renderLife() {
         : '';
   }
   box.innerHTML = html || '<p class="note" style="margin:0">No movies in this period.</p>';
-  // month bars
+  // ┌─ Month bars ───────────────────────────────────────────────────────────────┐
+  // └────────────────────────────────────────────────────────────────────────────┘
   const bw = $('lfB');
   if (lfYr === 'all') {
     bw.closest('.card').hidden = true;
@@ -549,8 +551,8 @@ $('lfShF').addEventListener('submit', (e) => {
   lfMsg(`${t} added to your movies. Use Add poster on its card for a poster.`);
 });
 // ┌─ Saving and poster uploads ──────────────────────────────────────────────────┐
-// │ Posters are shrunk to 400x600 JPEG and uploaded with                         │
-// │ window.claude.use("assets").                                                 │
+// │ shrink(): turns a picked image into a 400x600 JPEG (about 40-80 KB) before   │
+// │ it is stored with window.claude.use("assets").                               │
 // └──────────────────────────────────────────────────────────────────────────────┘
 function saveLife() {
   if (dbRef)
@@ -559,7 +561,6 @@ function saveLife() {
       .set(JSON.parse(JSON.stringify(LIFE)))
       .catch(() => {});
 }
-// shrink a picked image to a 400×600 JPEG (about 40–80 KB) before it's stored
 async function shrink(file) {
   const bm = await createImageBitmap(file),
     W = 400,
@@ -609,11 +610,10 @@ $('lfFile').addEventListener('change', async (ev) => {
   }
 });
 // ┌─ Hooks into earlier code ────────────────────────────────────────────────────┐
-// │ itemRow() (09) gets a "See in Life" button for cinema items. renderItems()   │
-// │ is wrapped to also redraw Today and Life. Also: live sync of plan/life and   │
-// │ the first draw.                                                              │
+// │ Money -> Life: an open cinema purchase in "Where it went" gets a "See in     │
+// │ Life" button. renderItems() is wrapped to also redraw Today and Life. Then   │
+// │ the live sync of plan/life and the first draw.                               │
 // └──────────────────────────────────────────────────────────────────────────────┘
-// Money -> Life: an open cinema purchase in "Where it went" links to its movie
 {
   const _ir = itemRow;
   itemRow = function (d, j, x) {

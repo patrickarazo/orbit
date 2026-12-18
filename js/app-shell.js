@@ -13,6 +13,8 @@
 // ║ Edit:     the list V below to move a section to another view.                ║
 // ╚══════════════════════════════════════════════════════════════════════════════╝
 (() => {
+  // ┌─ View icons (inline SVG) ──────────────────────────────────────────────────┐
+  // └────────────────────────────────────────────────────────────────────────────┘
   const I = {
     today:
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>',
@@ -22,10 +24,10 @@
     savings:
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 4l9 5.5"/><path d="M5 10v7.5M9.7 10v7.5M14.3 10v7.5M19 10v7.5M3 20h18"/></svg>',
   };
-  // ┌─ Views and their sections ───────────────────────────────────────────────────┐
-  // │ V = [viewId, label, [[sectionElementId, label], ...]]. Order here is the     │
-  // │ order in the sidebar and the chips.                                          │
-  // └──────────────────────────────────────────────────────────────────────────────┘
+  // ┌─ Views and their sections ─────────────────────────────────────────────────┐
+  // │ V = [viewId, label, [[sectionElementId, label], ...]]. Order here is the   │
+  // │ order in the sidebar and the chips.                                        │
+  // └────────────────────────────────────────────────────────────────────────────┘
   const V = [
     [
       'today',
@@ -66,7 +68,8 @@
     ],
   ];
   const $ = (id) => document.getElementById(id);
-  // Pay yourself first moves out of Income into Savings
+  // ┌─ Pay yourself first moves out of Income into Savings ──────────────────────┐
+  // └────────────────────────────────────────────────────────────────────────────┘
   const pyf = $('pyf');
   if (pyf) {
     $('saveW').appendChild(pyf);
@@ -77,10 +80,11 @@
       w.classList.add('solo');
     }
   }
-  // ┌─ Build the chrome ───────────────────────────────────────────────────────────┐
-  // │ Sidebar + view containers (#v-today, #v-money, ...) + bottom tab bar. The    │
-  // │ page's sections are physically moved into their view.                        │
-  // └──────────────────────────────────────────────────────────────────────────────┘
+  // ┌─ Build the chrome ─────────────────────────────────────────────────────────┐
+  // │ Sidebar + view containers (#v-today, #v-money, ...) + bottom tab bar. The  │
+  // │ page's sections are physically moved into their view; the footer goes into │
+  // │ Money.                                                                     │
+  // └────────────────────────────────────────────────────────────────────────────┘
   const app = document.createElement('div');
   app.id = 'app';
   app.innerHTML =
@@ -115,11 +119,12 @@
   document.body.appendChild(tb);
   const old = $('jn');
   if (old) old.remove();
-  // ┌─ Switching views and scrolling ──────────────────────────────────────────────┐
-  // │ secOf(id): which view a view id or section id lives in.                      │
-  // │ setView(v): shows one view, remembers scroll per view, updates the title.    │
-  // │ go(target, section): what every link calls.                                  │
-  // └──────────────────────────────────────────────────────────────────────────────┘
+  // ┌─ Switching views and scrolling ────────────────────────────────────────────┐
+  // │ secOf(id): which view a view id or section id lives in.                    │
+  // │ scrollToEl(): eased scroll that stops if you scroll yourself.              │
+  // │ setView(v): shows one view, remembers scroll per view, updates the title.  │
+  // │ go(target, section): what every link calls.                                │
+  // └────────────────────────────────────────────────────────────────────────────┘
   const secOf = (id) => {
     for (const [v, , ss] of V) if (v === id || ss.some((s) => s[0] === id)) return v;
     const el = $(id);
@@ -205,9 +210,10 @@
     setTimeout(spy, 60);
   }
   window.APP = { go, view: () => cur };
-  // ┌─ Scroll-spy ─────────────────────────────────────────────────────────────────┐
-  // │ Marks the section whose top is above 30% of the screen as current.           │
-  // └──────────────────────────────────────────────────────────────────────────────┘
+  // ┌─ Scroll-spy ───────────────────────────────────────────────────────────────┐
+  // │ Marks the section whose top is above 30% of the screen as current, and     │
+  // │ keeps its chip in view on phones.                                          │
+  // └────────────────────────────────────────────────────────────────────────────┘
   function spy() {
     if (lock || !cur) return;
     const ss = V.find((x) => x[0] === cur)[2];
@@ -259,10 +265,10 @@
     },
     { passive: true },
   );
-  // ┌─ Links ──────────────────────────────────────────────────────────────────────┐
-  // │ Every in-page link (href="#...") works across views. The browser's own       │
-  // │ back/forward (hashchange) goes through go() too.                             │
-  // └──────────────────────────────────────────────────────────────────────────────┘
+  // ┌─ Links ────────────────────────────────────────────────────────────────────┐
+  // │ Every in-page link (href="#...") works across views. The browser's own     │
+  // │ back/forward (hashchange) goes through go() too.                           │
+  // └────────────────────────────────────────────────────────────────────────────┘
   document.addEventListener('click', (e) => {
     const a = e.target.closest('a[href^="#"]');
     if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey) return;
@@ -283,9 +289,9 @@
     const id = location.hash.slice(1);
     if (id && secOf(id)) go(id, V.some((x) => x[0] === id) ? null : id, false);
   });
-  // ┌─ Start-up ───────────────────────────────────────────────────────────────────┐
-  // │ Open the view named in the URL #hash, else the last one used, else Today.    │
-  // └──────────────────────────────────────────────────────────────────────────────┘
+  // ┌─ Start-up ─────────────────────────────────────────────────────────────────┐
+  // │ Open the view named in the URL #hash, else the last one used, else Today.  │
+  // └────────────────────────────────────────────────────────────────────────────┘
   let start = location.hash.slice(1),
     sv = null;
   try {

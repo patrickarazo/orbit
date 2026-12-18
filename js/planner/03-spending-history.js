@@ -13,8 +13,7 @@
 // ║ - TC (tags): change a category by "g<group>", "m<merchant>" or "r<row>". A   ║
 // ║   row tag beats a merchant tag, which beats a group tag.                     ║
 // ║ - HI (items): per row, a new name n, a note and a split into parts.          ║
-// ║ Saved in localStorage "budget2027.htags.v1" / "budget2027.hitems.v1" and in  ║
-// ║ the database doc plan/htags.                                                 ║
+// ║ Saved in localStorage (TCK, HIK) and in the database doc plan/htags.         ║
 // ╟──────────────────────────────────────────────────────────────────────────────╢
 // ║ Defines:  HY (filters, sort), hist2() (the redraw), applyTags(), flipList()  ║
 // ║           (also used by 09)                                                  ║
@@ -395,7 +394,10 @@ function hist2() {
       return `<div><span>${y === '2026' ? '2026 to Dec 12' : y}</span><b>${peso(x.food + x.car)}</b><span>${x.orders} food orders, avg ${peso(x.food / x.orders)} with tips · ${x.rides} rides, ${peso(x.car)}</span></div>`;
     })
     .join('');
-  // breakdown
+  // ┌─ Breakdown ────────────────────────────────────────────────────────────────┐
+  // │ The filters you picked, a bar list one level down (groups, or the          │
+  // │ merchants inside one group) with a category picker, then the purchases.    │
+  // └────────────────────────────────────────────────────────────────────────────┘
   const parts = [];
   if (HY.f.c !== null) parts.push(['c', TX.c[HY.f.c]]);
   if (HY.f.g !== null) parts.push(['g', TX.g[HY.f.g]]);
