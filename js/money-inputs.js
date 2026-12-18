@@ -1,0 +1,17 @@
+// Money fields: show 12,345.67 when not editing, raw digits while typing. Loaded in <head>.
+// money inputs: shown as 12,345.67 when not being edited, raw while typing; .value always reads without commas
+(()=>{const NOT=new Set(['nwHS','mLeft']),F=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+ window.MFMT=n=>F.format((Math.round(+n*100)/100)||0);
+ const D=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value'),isM=el=>el.dataset&&el.dataset.money==='1';
+ Object.defineProperty(HTMLInputElement.prototype,'value',{configurable:true,enumerable:true,
+  get(){const v=D.get.call(this);return isM(this)?v.replace(/,/g,''):v},
+  set(v){if(isM(this)&&document.activeElement!==this&&v!==''&&v!=null&&isFinite(+String(v).replace(/,/g,'')))v=MFMT(+String(v).replace(/,/g,''));D.set.call(this,v)}});
+ const conv=el=>{if(el.tagName!=='INPUT'||el.type!=='number'||NOT.has(el.id))return;const raw=D.get.call(el);el.type='text';el.inputMode='decimal';el.dataset.money='1';el.autocomplete='off';
+  if(raw!=='')el.value=raw;const ph=el.getAttribute('placeholder');if(ph&&/^[\d,.]+$/.test(ph)&&ph!=='0')el.placeholder=MFMT(+ph.replace(/,/g,''))};
+ const scan=n=>{if(n.nodeType!==1)return;if(n.tagName==='INPUT')conv(n);else n.querySelectorAll&&n.querySelectorAll('input[type=number]').forEach(conv)};
+ new MutationObserver(ms=>{for(const m of ms){if(m.type==='attributes'){if(m.target.tagName==='INPUT'&&isM(m.target)){const ph=m.target.getAttribute('placeholder');if(ph&&/^\d[\d,]*$/.test(ph)&&ph!=='0'&&!ph.includes('.'))m.target.setAttribute('placeholder',MFMT(+ph.replace(/,/g,'')))}}else m.addedNodes.forEach(scan)}}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['placeholder']});
+ document.addEventListener('focusin',e=>{const t=e.target;if(t.tagName==='INPUT'&&isM(t)){const v=D.get.call(t).replace(/,/g,'');D.set.call(t,v===''?'':String(+v));requestAnimationFrame(()=>{try{t.select()}catch(x){}})}});
+ document.addEventListener('focusout',e=>{const t=e.target;if(t.tagName==='INPUT'&&isM(t)){const v=D.get.call(t).replace(/,/g,'');if(v!==''&&isFinite(+v))D.set.call(t,MFMT(+v))}});
+ // money fields only take digits, one dot and up to 2 decimals
+ document.addEventListener('beforeinput',e=>{const t=e.target;if(!(t.tagName==='INPUT'&&isM(t))||!e.data)return;if(/[^\d.,]/.test(e.data))e.preventDefault()});
+})();

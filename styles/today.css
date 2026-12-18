@@ -1,0 +1,30 @@
+/* ---------- Today ---------- */
+.lbl2{font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em;font-size:11.5px;color:var(--mute);display:block}
+.tdd{margin:6px 0 0;color:var(--mute)}
+.tdg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:22px}
+.tdk b{display:block;font-size:clamp(28px,3vw,38px);font-weight:600;letter-spacing:-.03em;line-height:1.12;margin:8px 0 4px;font-variant-numeric:tabular-nums}
+.tdk b.neg{color:var(--red)}
+.tdk small{font-size:13px;color:var(--mute);display:block}
+.tdk.lead{grid-column:span 1}
+.tdbar{position:relative;height:6px;border-radius:3px;background:var(--fill);margin-top:14px;overflow:visible}
+.tdbar i{position:absolute;inset:0 auto 0 0;border-radius:3px;background:var(--prog);transition:width .5s var(--ez)}
+.tdbar i.neg{background:var(--red)}
+.tdbar em{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;border-radius:1px;background:var(--ink)}
+.tdrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;margin-top:16px;align-items:start}
+.tdrec h3,.tdlife h3{margin:0;font-size:17px;font-weight:600}
+.tdhd{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:8px}
+.lnk{min-height:0;padding:0;background:none;border-radius:4px;color:var(--blue);font-size:13.5px;font-weight:500;text-decoration:none;cursor:pointer}
+.lnk:hover{filter:none;text-decoration:underline}
+.tdi{display:grid;grid-template-columns:64px minmax(0,1fr) auto auto;gap:12px;align-items:center;width:calc(100% + 24px);margin:0 -12px;padding:9px 12px;border-radius:12px;background:none;min-height:0;text-align:left;font-size:15px}
+.tdi:hover{background:var(--fill);filter:none}
+.tdi+.tdi{box-shadow:0 -1px 0 var(--line)}
+.tdi .tm{font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums;line-height:1.25}
+.tdi .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tdi .nm small{display:block;font-size:12.5px;color:var(--mute);overflow:hidden;text-overflow:ellipsis}
+.tdi .am{font-variant-numeric:tabular-nums;font-weight:500}
+.tdi .tg{font-size:12px;color:var(--mute);background:var(--fill);border-radius:6px;padding:2px 7px;white-space:nowrap}
+.tdi.mv .tg{background:color-mix(in srgb,var(--blue) 12%,transparent);color:var(--blue)}
+.tdlife .lfpost{margin-top:10px}
+@media(max-width:1300px){.tdg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1100px){.tdrow{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.tdg{gap:10px}.tdk.card{padding:16px}.tdi{grid-template-columns:minmax(0,1fr) auto}.tdi .tm,.tdi .tg{display:none}}

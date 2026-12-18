@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2027 budget planner</title>
+<meta name="claude:search" content="An interactive monthly budget planner for 2027 in Philippine pesos that weighs take-home income against planned spending tracks essentials, an emergency fund target and housing loan prepayment scenarios, compares laptop installment and cash options on a monthly commitment timeline, keeps a cash withdrawal log, and logs actual monthly spending against the plan with a running-total line chart, with a look back at 2024 to 2026 spending by year, category, merchant and month. Drag sliders to set a cap for food delivery and ride-hailing and a plan for each spending category, and see the monthly and yearly totals and the savings against last year change instantly. Sky-blue header band with a large stacked bar of the plan, category rows with comparison bars, and monthly history charts.">
+<link rel="stylesheet" href="styles/base.css">
+<link rel="stylesheet" href="styles/finish.css">
+<link rel="stylesheet" href="styles/inputs.css">
+<link rel="stylesheet" href="styles/section-nav.css">
+<link rel="stylesheet" href="styles/app-shell.css">
+<link rel="stylesheet" href="styles/today.css">
+<link rel="stylesheet" href="styles/life.css">
+<style id="bootcss">body{visibility:hidden}</style>
+<script src="js/money-inputs.js"></script>
+</head>
+<body>
+<section class="band nwtop" id="networth"><div class="wrap">
+<h1 style="margin-bottom:4px">Net worth</h1>
+<p class="note" style="margin-top:0">What you own minus what you owe. Savings growing and debts shrinking both push it up. The monthly path follows the <a href="#end">year-end plan</a> below.</p>
+<div class="card nwbs">
+<div class="nwres"><div class="nwmain"><span class="lbl">Net worth today</span><b id="nwEN">–</b><small id="nwEE"></small></div>
+<div class="nwsub"><div><span class="lbl">Net current assets</span><b id="nwLQ">–</b><small>Current assets minus current liabilities.</small></div><div><span class="lbl">Current ratio</span><b id="nwRU">–</b><small>Current assets ÷ current liabilities.</small></div></div></div>
+<div class="nwbars" id="nwBars"></div>
+<div class="nwcols"><div class="bsc"><h3 class="s">Assets <span id="nwEA"></span></h3><div id="nwOwn"></div></div><div class="bsc"><h3 class="s">Liabilities and net worth <span id="nwEL"></span></h3><div id="nwOwe"></div></div></div>
+</div>
+<div class="nwask" id="nwAsk"></div>
+<div class="g21 amg">
+<div class="card"><div class="rowlbl" style="margin-top:0"><span>Net worth, Jan 1 to Dec 31, 2027</span><span id="nwSum"></span></div>
+<div class="mc" id="nwC"><svg id="nwS" role="img" aria-label="Net worth at each month end in 2027" style="height:260px"></svg><div class="tip" id="nwT"></div></div>
+</div>
+<div class="card setc"><details class="bsg setg" data-bk="set"><summary><span>House and gadgets</span><span id="nwSetS" class="sets"></span></summary><div class="bsb">
+<h3 class="s" style="margin-top:4px">The house</h3>
+<div class="seg" id="nwHm" role="group" aria-label="How to count the house"><button type="button" data-nwh="out">Leave out</button><button type="button" data-nwh="share">My share</button><button type="button" data-nwh="full">Whole</button></div>
+<div class="irow" id="nwHrow"><label for="nwHV">House value<small id="nwHVs">Defaults to the ₱1,458,000 Pag-IBIG loan amount</small></label><input type="number" id="nwHV" inputmode="numeric" step="50000" min="0"></div>
+<div class="irow" id="nwSrow"><label for="nwHS">Your share, %<small>Defaults to your part of the amortization</small></label><input type="number" id="nwHS" inputmode="numeric" step="1" min="0" max="100"></div>
+<h3 class="s" style="margin-top:20px">Gadgets and other things you own</h3>
+<p class="note" style="margin-top:0">Low-end resale value: what it would sell for quickly, second-hand, today. Type an item and leave the box: Claude fills in a rough low-end estimate (from what it knows, not live listings). Press Estimate to redo one, or type your own value.</p>
+<div id="nwGL"></div>
+<button type="button" id="nwGAdd" class="lsadd">+ Add an item</button>
+<p class="note" id="nwNote"></p>
+</div></details></div>
+</div>
+</div></section>
+<section class="band" id="health"><div class="wrap">
+<h2>Money health</h2>
+<p class="note" style="margin-top:0">Four checks on whether the plan holds up: what you keep for good, how long you could cover the must-pays if pay stopped, what's really free to spend, and how much of 2027 goes to tech.</p>
+<div class="mhk" id="mhK"></div>
+<div class="mhg">
+<div class="card mhc" id="mhEF"></div>
+<div class="card mhc" id="mhDay"></div>
+<div class="card mhc" id="mhTech"></div>
+</div>
+</div></section>
+<header class="band top" id="plan"><div class="wrap">
+<h1 id="headline">Your 2027 plan</h1>
+<p id="sub">Move any slider and the totals update. Amounts are pesos per month unless marked.</p>
+<div class="hero"><div class="figs">
+<div class="fig"><b id="fMonth">–</b><span>bills and installments a month</span></div>
+<div class="fig"><b id="fYear">–</b><span>bills and installments for 2027</span></div>
+<div class="fig hot"><b id="fSave">–</b><span>less than 2026's pace, per year</span></div>
+<div class="fig hot"><b id="fLeft">–</b><span>saved first, every month</span></div>
+<div class="fig"><b id="fEnd">–</b><span><a href="#end">in the bank at the end of 2027</a></span></div>
+</div>
+<div class="card"><div class="rowlbl" style="margin-top:0"><span>2027 payday by payday</span><span id="mcSum"></span></div><div class="mchd"><div class="seg" id="mcV" role="group" aria-label="Chart view"><button type="button" data-mv="left" class="on">Left over or short</button><button type="button" data-mv="run">Running balance</button><button type="button" data-mv="mix">Breakdown</button></div><p class="note" id="mcN" style="margin:0"></p></div><div class="mc" id="mc"><svg id="mcS" role="img" aria-label="Monthly income against planned spending and savings, 2027"></svg><div class="tip" id="mcT"></div></div><div class="mlg" id="mcL"></div><p class="note" style="margin-bottom:0">Change it in the <a href="#cutoff">payday budget</a> (take-home, Net Cash, which lines are bills and which payday pays them), with <a href="#pyf">savings</a>, <a href="#income">income</a> and the <a href="#inst">installments and laptop option</a>. Grab and category budgets don't move it unless you tick them as bills.</p></div>
+</div>
+<div class="card"><div class="rowlbl" style="margin-top:0"><span>2027 plan by group</span><span id="lblPlan"></span></div>
+<div class="stackbar" id="stack" role="img" aria-label="2027 plan by group"></div>
+<div class="rowlbl"><span>2026 actual, average per month (Jan–Nov)</span><span id="lblOld"></span></div>
+<div class="ghost"><div id="ghost"></div></div>
+<div class="legend" id="legend"></div></div>
+</div></header>
+
+<section class="band" id="money"><div class="wrap g2">
+<div class="card" id="income">
+<h2>Income against the plan</h2>
+<p class="note" style="margin-top:0">Take-home pay from your 2026 payslips, carried into 2027 unchanged. That is an assumption: edit the amounts if you expect a raise. The bonus is off by default so the plan doesn't lean on it.</p>
+<div class="inc">
+<div>
+<div class="irow"><label for="iPay">Monthly take-home<small>2026: about ₱39k mid-month + ₱33–34k at month-end</small></label><input type="number" id="iPay" inputmode="numeric" step="500" min="0"></div>
+<div class="irow"><input type="checkbox" class="sw" id="iThirOn" aria-label="Include 13th month pay"><label for="iThir">13th month pay<small>Paid in November</small></label><input type="number" id="iThir" inputmode="numeric" step="500" min="0"></div>
+<div class="irow"><input type="checkbox" class="sw" id="iBonusOn" aria-label="Include bonus"><label for="iBonus">Bonus<small>Late Aug to early Sep. 2026 amount estimated from year-to-date totals</small></label><input type="number" id="iBonus" inputmode="numeric" step="1000" min="0"></div>
+<div class="irow"><input type="checkbox" class="sw" id="iAllowOn" aria-label="Include uniform allowance"><label for="iAllow">Uniform allowance<small>Paid in September</small></label><input type="number" id="iAllow" inputmode="numeric" step="500" min="0"></div>
+</div>
+<div class="res">
+<div class="lead" id="rLeadBox"><b id="rLeft">–</b><span id="rLeftL">left over in 2027 after savings and bills</span></div>
+<div><b id="rInc">–</b><span>income for 2027</span></div>
+<div><b id="rSpend">–</b><span>bills and installments</span></div>
+<div><b id="rRate">–</b><span>of income set aside on paydays</span></div>
+<div><b id="rMonth">–</b><span>left in a normal month for food, Grab and the rest</span></div>
+</div>
+</div>
+<h3 class="s" style="margin-top:26px">Left over, month by month</h3>
+<div class="hist cf" id="cfH" style="height:120px"></div><div class="months" id="cfM"></div>
+<p class="note">Leftover is after savings, installments and the lines ticked as bills in the <a href="#cutoff">payday budget</a> (plus Net Cash if you set one). Food, Grab and shopping come out of it.</p>
+</div>
+<div class="card" id="pyf">
+<h2>Pay yourself first</h2>
+<p class="note" style="margin-top:0">Savings comes out of each payday before anything else. Move it to a separate account on each payday, then spend only what's left. Bills and installments come out next; what's left covers everyday spending.</p>
+<div class="sub2" style="margin-top:4px">
+<div>
+<div class="big"><span id="svV">–</span> <small>a month</small></div>
+<input type="range" id="sv" min="0" max="40000" step="500" aria-label="Monthly savings">
+<div class="presets" id="svP"></div>
+<div class="note" id="svT"></div>
+</div>
+<div class="res">
+<div class="lead" id="bLeadBox"><b id="bGap">–</b><span id="bGapL"></span></div>
+<div><b id="bBudget">–</b><span>take-home a month, after savings</span></div>
+<div><b id="bPlan">–</b><span id="bPlanL">bills a month</span></div>
+<div><b id="bYear">–</b><span>saved in 2027 from paydays</span></div>
+<div><b id="bNet">–</b><span id="bNetL">in savings on Dec 31, 2027</span></div>
+<div><b id="bEf">–</b><span id="bEfL">to reach your emergency fund target</span></div>
+</div>
+</div>
+<h3 class="s" style="margin-top:22px">Where your savings go</h3>
+<p class="note" style="margin-top:0">The Hexagon minimum is set aside first and isn't counted as emergency money. Then savings fill three buckets in order: once the emergency fund reaches its target, each payday's savings flow into the sinking fund, then into long-term money.</p>
+<div class="bkbar" id="bkBar"></div><div id="bkList"></div>
+<div class="bkin"><label>Hexagon minimum kept in RCBC<input type="number" id="bkHex" inputmode="numeric" step="5000" min="0"></label><label>Sinking fund target<input type="number" id="bkSf" inputmode="numeric" step="1000" min="0"></label></div>
+<div class="warn" id="bWarn"></div>
+</div>
+</div></section>
+<section class="band" id="cutoff"><div class="wrap">
+<h2>Payday budget: bills, savings, then Net Cash</h2>
+<p class="note" style="margin-top:0">The way your old budget sheet worked. Each payday pays its bills and installments, puts savings aside, then (optionally) sets aside a fixed Net Cash allowance for food, Grab, shopping and everything else. With Net Cash at ₱0, what's left is your free cash for the payday; with an allowance set, what's left is extra savings. A negative number means that payday can't cover its share. 13th month pay and the bonus aren't counted here.</p>
+<div class="g12">
+<div class="card"><h3 class="s">Bills and when they're paid</h3><p class="note" style="margin:0 0 6px">Ticked lines are bills the payday pays. Unticked lines (food, Grab, shopping) are paid out of what's left, so they're only tracked here, not budgeted on top.</p>
+<div class="cbar"><button type="button" data-cq="ess">Bills only</button><button type="button" data-cq="all">Tick everything</button><button type="button" data-cq="none">Clear</button></div>
+<div id="cutList"></div>
+<p class="note">Payday choices for bills are a first guess: Converge auto-debits on the 1st and Meralco gets paid around the 22nd, so both sit on the month-end payday. Move anything whose due date you know. "Split" takes half from each payday.</p>
+</div>
+<div class="stack endr">
+<div class="cutp">
+<div class="card pd"><h3 class="s">Mid-month payday<small class="pdd" id="cD5"></small></h3><div class="pdin"><label for="cp5">Take-home</label><input type="number" id="cp5" inputmode="numeric" step="100" min="0"></div><div class="res"><div class="lead" id="cLB5"><b id="cR5">–</b><span>left after bills and savings</span></div></div><div id="cB5"></div></div>
+<div class="card pd"><h3 class="s">Month-end payday<small class="pdd" id="cD20"></small></h3><div class="pdin"><label for="cp20">Take-home</label><input type="number" id="cp20" inputmode="numeric" step="100" min="0"></div><div class="res"><div class="lead" id="cLB20"><b id="cR20">–</b><span>left after bills and savings</span></div></div><div id="cB20"></div></div>
+</div>
+<div class="card"><div class="ncr"><div><h3 class="s" style="margin:0">Net Cash</h3><p class="note" style="margin:2px 0 0">Optional spending allowance a month, half on each payday. Leave at ₱0 to see free cash instead.</p></div><div class="pdin" style="margin:0"><label for="cNC">A month</label><input type="number" id="cNC" inputmode="numeric" step="500" min="0"></div></div>
+<div class="ncr" style="margin-top:-4px"><div><h3 class="s" style="margin:0">How bills are paid</h3><p class="note" style="margin:2px 0 0" id="cFundT"></p></div><div class="seg" id="cFund" style="width:420px"><button type="button" data-fm="off">By payday</button><button type="button" data-fm="even">Fund, 50/50</button><button type="button" data-fm="bal">Fund, balanced</button></div></div>
+<div class="ncr" style="margin-top:-4px"><div><h3 class="s" style="margin:0">Savings split</h3><p class="note" style="margin:2px 0 0">"Same % each" takes the same percentage from each payday, so the smaller month-end payday saves less.</p></div><div class="seg" id="cSvs" style="width:300px"><button type="button" data-svs="p">Same % each</button><button type="button" data-svs="h">Half each</button></div></div>
+<div class="res"><div class="lead" id="cLBm"><b id="cRm">–</b><span>left in the month</span></div><div><b id="cTick">–</b><span>bills and installments a month</span></div><div><b id="cSv">–</b><span>fixed savings a month, split across paydays</span></div><div><b id="cTrk">–</b><span>unticked lines a month, to fit inside Net Cash</span></div></div>
+<div class="warn" id="cWarn"></div></div>
+</div>
+</div>
+
+</div></section>
+<section class="band" id="sinking"><div class="wrap"> <h2>Sinking funds</h2> <p class="note" style="margin-top:0">Money set aside each payday for things you know are coming. One set-aside fund takes a transfer each payday for bills, installments, subscriptions and the pots. Gadgets, gifts, travel and fashion are tracked as their own pots inside it. Charge a purchase to a pot in "Where it went" and it comes out of that pot, not your free cash. Your savings stay separate.</p><div class="sfg" id="sfTiles"></div><div class="card" id="subBox" style="margin-top:20px"><div class="ithd"><h3 class="s" style="margin:0">Subscriptions</h3><span class="note" id="subTot" style="margin:0"></span></div><p class="note" style="margin-top:0">Charged to your cards automatically. They're part of the set-aside fund, which pays the card bills, so they don't come from free cash. Tick each one in the bills checklist as you see the charge. Edit amounts here; they set the Subscriptions line in your plan.</p><div id="subList"></div><button type="button" class="itmore" id="subAdd" style="width:auto;padding:0 14px">+ Add a subscription</button></div><div class="card" id="fundBox" style="margin-top:20px"><h3 class="s" style="margin-top:0">What the set-aside fund covers</h3><p class="note" id="fbT" style="margin-top:0"></p>
+<div class="g2 fbg"><div><div class="rowlbl"><span>Paid from the fund</span><span id="fbInT"></span></div><div id="fbIn"></div></div><div><div class="rowlbl"><span>Not in the fund</span></div><div id="fbOut"></div></div></div>
+<div class="rowlbl" style="margin-top:18px"><span>Payday transfers into the set-aside fund, 2027</span><span>mid-month · month-end</span></div><div class="fbm" id="fbM"></div></div></div></section>
+<section class="band" id="checkin"><div class="wrap">
+<h2>Payday check-ins</h2>
+<p class="note" style="margin-top:0">On each payday, move savings and the set-aside fund top-up yourself (a scheduled transfer in your bank's app works well), then log what actually happened here. Blank boxes count as done exactly as planned until you fill them in. December 2026 (Dec 14 and Dec 29) is a trial run: the Dec 29 leftover carries into January, and from Jan 1 these two rows hide themselves. <button type="button" id="sh26" class="lsadd" style="min-height:28px;font-size:12.5px;padding:0 10px;margin-left:4px;display:none"></button></p>
+<div class="g12">
+<div class="card"><div id="ckList"></div></div>
+<div class="stack endr"><div class="card"><h3 class="s" style="margin-top:0">Next payday</h3><div id="ckNext"></div></div>
+<div class="card"><h3 class="s" style="margin-top:0" id="ckSumH">So far in 2027</h3><div class="res" id="ckSum"></div></div>
+<div class="card"><div class="blhd"><h3 class="s" style="margin:0">Bills checklist</h3><div><button type="button" class="wknav" id="blPrev" aria-label="Previous month">‹</button><b id="blMon"></b><button type="button" class="wknav" id="blNext" aria-label="Next month">›</button></div></div><div class="blbar"><div id="blBarIn"></div></div><p class="note" id="blSum" style="margin:6px 0 4px"></p><div id="blList"></div></div></div>
+</div>
+</div></section>
+<section class="band" id="week"><div class="wrap">
+<h2>Free cash, week by week</h2>
+<p class="note" style="margin-top:0">Each payday's free cash spread evenly over the days until the next payday. Log what you spend each day; each week gets its own fixed allowance. Unspent money stays in the period total on the right; only overspending carries into the next week.</p>
+<div class="g12">
+<div class="card"><div class="wkhd"><button type="button" class="wknav" id="wkPrev" aria-label="Previous payday period">‹</button><div><b id="wkTitle"></b><small id="wkSub"></small></div><button type="button" class="wknav" id="wkNext" aria-label="Next payday period">›</button></div>
+<div class="wkdow"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span><span>Week</span></div>
+<div id="wkGrid"></div></div>
+<div class="stack endr"><div class="card"><h3 class="s" style="margin-top:0">This payday period</h3><div class="res" id="wkSum"></div><div class="wkbar"><div id="wkBarS"></div><div id="wkBarT"></div></div><p class="note" id="wkNote"></p></div></div>
+</div>
+<div class="card itc itwide"><div class="ithd"><h3 class="s" style="margin:0">Where it went</h3><span class="itmr"><span class="itres" id="itMailR" role="status"></span><button type="button" class="itmail" id="itMailB">Check email now</button></span></div><div class="itgrid"><div><div class="itchips" id="itChips"></div><div id="itList"></div></div><aside class="itside"><div class="ittot" id="itTot"></div><div class="itpots" id="itPots"></div></aside></div><p class="note" id="itMailS" style="margin:10px 0 0">Grab and MariBank purchases fill in each night at 8:52 PM. Tap an item for details or to charge it to a sinking pot instead of free cash. Pots are set aside each payday, half on each.</p></div></div></section>
+<section class="band" id="cards"><div class="wrap">
+<h2>Credit cards: clean start</h2>
+<p class="note" style="margin-top:0">Pay both cards in full, including what you've charged since the statement, so January starts clean. Dates come from the cards' December e-statements. Type what's still unpaid on each December bill and the charges made since, which each bank's app shows.</p>
+<div class="g12">
+<div class="card"><h3 class="s" style="margin-top:0">December to January</h3><div class="cctl" id="ccTl"></div>
+<div class="rowlbl" style="margin-top:0"><span>When to pay</span></div><div class="seg" id="ccPay" role="group" aria-label="When to pay the cards"><button type="button" data-ccp="due">Near each due date</button><button type="button" data-ccp="23">Both on Dec 23</button><button type="button" data-ccp="26">Both on Dec 26</button></div>
+<p class="note" id="ccPayN"></p>
+<div class="ccr h" style="margin-top:14px"><span>Card</span><span style="text-align:right">Dec bill unpaid</span><span style="text-align:right">Charged since</span></div>
+<div id="ccList"></div>
+</div>
+<div class="stack endr"><div class="card"><h3 class="s" style="margin-top:0" id="ccHd">Payoff</h3><div class="res" id="ccSum"></div><div id="ccSrc" style="margin-top:14px"></div></div>
+<div class="card"><h3 class="s" style="margin-top:0">What still shows up in January</h3><div class="ccn" id="ccJan"></div></div></div>
+</div>
+</div></section>
+<section class="band" id="end"><div class="wrap">
+<h2>Where 2027 ends up</h2>
+<p class="note" style="margin-top:0">Tick what to count, like the essentials list. The total is the money you'd have in the bank on Dec 31, 2027: what you start with, plus income, minus planned spending, installments and loan extras. Savings you set aside stays in the total, because it's still your money.</p>
+<div class="g12">
+<div class="card endl" id="endList"></div>
+<div class="card endr">
+<div class="res">
+<div class="lead" id="yLeadBox"><b id="yEnd">–</b><span id="yEndL">in the bank on Dec 31, 2027</span></div>
+<div><b id="yStart">–</b><span>to start with, Jan 1</span></div>
+<div><b id="yChange">–</b><span id="yChangeL">change over the year</span></div>
+<div><b id="yIn">–</b><span>money in</span></div>
+<div><b id="yOut">–</b><span>money out</span></div>
+<div><b id="yEf">–</b><span id="yEfL">months of essentials covered at year end</span></div>
+<div><b id="yLow">–</b><span id="yLowL">lowest month-end balance</span></div>
+</div>
+<h3 class="s" style="margin-top:22px">Bank balance at each month end</h3>
+<div class="hist eb" id="ebH" style="height:130px"></div><div class="months" id="ebM"></div>
+<p class="note" id="yNote"></p>
+</div>
+</div>
+</div></section>
+<section class="band" id="spend"><div class="wrap">
+<div class="g12r">
+<div id="capsCol">
+<h2>Set your Grab caps</h2>
+<p class="note" style="margin-top:0">Caps include tips. Red bars are 2026 months that would have gone over the cap you pick.</p>
+<div class="stack">
+<div class="cap card">
+<h3>GrabFood</h3>
+<div class="big"><span id="foodV">–</span> <small>a month</small></div>
+<input type="range" id="food" min="4000" max="16000" step="500" aria-label="GrabFood monthly cap">
+<div class="presets" id="foodP"></div>
+<div class="stats">
+<div><b id="foodN">–</b><span>orders a month at ₱<span id="foodAvgT">500</span></span></div>
+<div><b id="foodY">–</b><span>for 2027</span></div>
+<div><b id="foodS" class="save">–</b><span>saved vs 2026</span></div>
+</div>
+<div class="hist" id="foodH"></div><div class="months" id="foodM"></div>
+<p class="note">2026 averaged ₱13,622 a month (about 27 orders). 2025 averaged about ₱9,100. December 2026 covers Dec 1–12 only.</p>
+</div>
+<div class="cap card">
+<h3>GrabCar</h3>
+<div class="big"><span id="carV">–</span> <small>a month</small></div>
+<input type="range" id="car" min="0" max="6000" step="100" aria-label="GrabCar monthly cap">
+<div class="presets" id="carP"></div>
+<div class="stats">
+<div><b id="carN">–</b><span>rides a month at ₱<span id="carAvgT">700</span></span></div>
+<div><b id="carY">–</b><span>for 2027</span></div>
+<div><b id="carS" class="save">–</b><span>saved vs 2026</span></div>
+</div>
+<div class="hist" id="carH"></div><div class="months" id="carM"></div>
+<p class="note">2026 averaged ₱2,404 a month, about ₱700 a ride with tip. May and June were the heavy months.</p>
+</div>
+</div>
+</div>
+<div class="card" id="cats">
+<h2>Monthly budget by category</h2>
+<p class="note" style="margin-top:0">How much you plan to spend each month of 2027 on everything besides Grab. The same amount applies to every month. Drag or type to change it; blue is the plan, grey is your 2026 monthly average.</p>
+<div class="bar"><button id="undo" type="button" disabled>Undo</button><button id="reset" type="button">Reset to first draft</button><button id="copy" type="button" class="pri">Copy plan as text</button><span class="note" id="msg" aria-live="polite" style="margin:0"></span></div>
+<div class="lines" id="lines"></div>
+</div>
+</div>
+</div></section>
+<section class="band" id="loan"><div class="wrap">
+
+<h2>Loan and essentials</h2>
+<p class="note" style="margin-top:0">Essentials are the bills you'd keep paying no matter what. Your emergency fund target is six months of them.</p>
+<div class="g3">
+<div class="card">
+<h3 class="s">Essentials per month</h3>
+<div class="big" id="eTot">–</div>
+<p class="note" style="margin-top:0">Tick what counts as essential.</p>
+<div id="eList"></div>
+</div>
+<div class="card">
+<h3 class="s">Emergency fund</h3>
+<div class="big"><span id="efCov">–</span> <small>of essentials covered</small></div>
+<div class="meter" id="efM"><div id="efBar"></div></div>
+<div class="note" style="margin-top:0" id="efTxt"></div>
+<div class="irow"><label for="bRcbc">RCBC savings</label><input type="number" id="bRcbc" inputmode="numeric" step="1000" min="0"></div>
+<div class="irow"><label for="bTd">RCBC time deposit<small id="tdSub">Slightly illiquid</small></label><input type="number" id="bTd" inputmode="numeric" step="1000" min="0"></div>
+<div class="irow"><label for="bOwn">OwnBank<small>Type your balance</small></label><input type="number" id="bOwn" inputmode="numeric" step="1000" min="0"></div>
+</div>
+
+<div class="card">
+<h3 class="s">Pag-IBIG housing loan</h3>
+<div class="figs" style="margin:6px 0 4px"><div class="fig" style="background:var(--fill)"><b>₱1,060,114</b><span>outstanding (Dec 12, 2026)</span></div><div class="fig" style="background:var(--fill)"><b>6.25%</b><span>interest a year</span></div><div class="fig" style="background:var(--fill)"><b>₱15,911</b><span>monthly amortization</span></div><div class="fig" style="background:var(--fill)"><b id="lnBase">–</b><span>left at this pace</span></div></div>
+<p class="note">Taken out Feb 16, 2023 for ₱1,458,000. Assumption: the whole amortization goes to principal and interest. If part of it is insurance, payoff takes a little longer.</p>
+</div>
+</div>
+</div></section>
+<section class="band" id="amort"><div class="wrap">
+<h2>House loan, month by month to payoff</h2>
+<p class="note" style="margin-top:0">The Pag-IBIG balance from January 2027 until it's paid off, at ₱15,911 a month and 6.25% a year. Use the controls on the right to try lump sums (and when you pay them) or extra monthly payments and watch the payoff date move.</p>
+<div class="g21 amg">
+<div class="card"><div class="rowlbl" style="margin-top:0"><span>Balance left</span><span id="amSum"></span></div>
+<div class="mc" id="amC"><svg id="amS" role="img" aria-label="House loan balance over time until payoff"></svg><div class="tip" id="amT"></div></div>
+<div class="mlg" id="amL"></div>
+<div class="rowlbl"><span>Each year: principal vs interest</span><span id="amYs"></span></div>
+<div class="mc"><svg id="amY" role="img" aria-label="Principal and interest paid each year" style="height:200px"></svg><div class="tip" id="amYT"></div></div>
+<div class="mlg"><span><i style="background:var(--s1)"></i>Principal</span><span><i style="background:var(--s2)"></i>Interest</span></div>
+</div>
+<div class="amR"><div class="card">
+<h3 class="s">How long you have</h3>
+<div class="big" id="amDone">–</div>
+<p class="note" style="margin-top:0" id="amLeft"></p>
+<div class="meter" style="margin:14px 0 6px"><div id="amPaid" style="background:var(--prog)"></div></div>
+<p class="note" style="margin-top:0" id="amPaidT"></p>
+<div class="pdl"><span>Outstanding balance today</span><span>₱1,060,114</span></div><div class="pdl"><span>Interest still to pay</span><span id="amInt"></span></div>
+<div class="pdl"><span>Total still to pay, incl. interest</span><span id="amTot"></span></div>
+<div class="pdl"><span>Your share each month</span><span id="amYou"></span></div>
+<div class="pdl"><span>Rest of the amortization (family)</span><span id="amFam"></span></div>
+<p class="note" id="amNote"></p>
+</div>
+<div class="card amw">
+<h3 class="s" style="margin-top:22px">What if you pay extra?</h3>
+<div style="margin-top:0">
+<div>
+<div class="rowlbl" style="margin-top:4px"><span>Lump sums</span><span id="lsTot"></span></div>
+<div id="lsList"></div>
+<button type="button" id="lsAdd" class="lsadd">+ Add a lump sum</button>
+<p class="note" style="margin-top:6px">Paid at the start of the month you pick. Earlier saves more interest. Lump sums in 2027 come out of savings in the year-end projection, not out of payday free cash.</p>
+<div class="sl"><label for="pExtra">Extra every month <b id="pExtraV"></b></label><input type="range" id="pExtra" min="0" max="20000" step="500"></div>
+<p class="note" id="pExtraT" style="margin-top:2px"></p>
+<div class="presets" id="pPre" style="margin-top:10px"></div>
+<div class="warn" id="pWarn"></div>
+</div>
+<div class="res">
+<div class="lead"><b id="pSaved">–</b><span>interest saved</span></div>
+<div><b id="pMonths">–</b><span id="pMonthsL">months left</span></div>
+<div><b id="pDone">–</b><span>paid off by</span></div>
+</div>
+</div>
+<div class="cmpbar"><span>As is</span><div class="t"><div id="cbA"></div></div><span id="cbAv"></span></div>
+<div class="cmpbar new"><span>With extra</span><div class="t"><div id="cbB"></div></div><span id="cbBv"></span></div>
+<p class="note">Bars show months left. Ask Pag-IBIG how a partial prepayment is applied before sending money: some lenders shorten the term, others lower the amortization.</p>
+</div>
+</div>
+</div>
+</div></section>
+<section class="band" id="inst"><div class="wrap">
+
+<h2>Installments and big purchases</h2>
+<p class="note" style="margin-top:0">An installment is money already promised from future months. This shows how much is promised each month, and when each promise ends.</p>
+<div class="g21"><div class="stack">
+<div class="card">
+<h3 class="s">Committed right now</h3>
+<div class="big"><span id="kNow">–</span> <small>a month</small></div>
+<div class="note" style="margin-top:0" id="kNowT"></div>
+<div class="irow"><label for="mAmt">Mac mini, RCBC 0%<small>Monthly payment. About ₱100k over 24 months, estimated</small></label><input type="number" id="mAmt" inputmode="numeric" step="1" min="0"></div>
+<div class="irow"><label for="mLeft">Payments left<small>Counting from January 2027</small></label><input type="number" id="mLeft" inputmode="numeric" step="1" min="0" max="36"></div>
+</div>
+<div class="card">
+<h3 class="s">With the option you pick below</h3>
+<div class="res">
+<div class="lead"><b id="kPeak" style="color:var(--ink)">–</b><span id="kPeakL">highest month of installments</span></div>
+<div><b id="kShare">–</b><span>of a normal month's leftover, at the peak</span></div>
+<div><b id="kFree">–</b><span>free of installments from</span></div>
+<div><b id="kCash">–</b><span id="kCashL">savings after paying</span></div>
+<div><b id="kTotal">–</b><span>still to pay in installments</span></div>
+</div>
+<div class="warn" id="kWarn"></div>
+</div></div>
+<div class="card">
+<h3 class="s">MacBook Air options</h3>
+<p class="note" style="margin-top:0">Prices as quoted: Silicon Valley with UnionBank 0% ("Good as Cash", up to 36 months, promo until Mar 29, 2027), and a used 13" on Carousell with warranty to Sep 2027. Check them before buying.</p>
+<div class="opts" id="opts"></div>
+<h3 class="s" style="margin-top:24px">Installments each month, 2027–2028</h3>
+<div class="lgd"><span><i style="background:var(--g4)"></i>Mac mini</span><span><i style="background:var(--blue)"></i>MacBook</span></div>
+<div class="tl" id="tl"></div><div class="tlx" id="tlx"></div>
+<div class="ends" id="ends"></div>
+</div>
+</div>
+</div></section>
+<section class="band" id="actual"><div class="wrap g32">
+<div class="card" id="track">
+<h2>Actual vs planned</h2>
+<p class="note" style="margin-top:0">Log what you really spent each month in 2027. Pick a month, type the totals per category, and the chart and differences update. <span class="sync" id="sync">Connecting…</span></p>
+<svg class="lc" id="lc" role="img" aria-label="Cumulative planned and actual spending, 2027"></svg>
+<div class="lgd"><span><i style="background:var(--g5)"></i>Planned, running total</span><span><i style="background:var(--blue)"></i>Actual, running total</span></div>
+<div class="figs" style="margin-top:18px"><div class="fig"><b id="tPlan">–</b><span id="tPlanL">planned so far</span></div><div class="fig"><b id="tAct">–</b><span>actually spent so far</span></div><div class="fig"><b id="tDiff">–</b><span id="tDiffL">under plan</span></div></div>
+<div class="mtabs" id="mt" role="tablist" aria-label="Month"></div>
+<div class="scroll"><table class="log"><thead><tr><th>Category</th><th>Planned</th><th>Actual</th><th>Difference</th></tr></thead><tbody id="lb"></tbody><tfoot><tr><td>Total</td><td id="lfP"></td><td id="lfA"></td><td id="lfD"></td></tr></tfoot></table></div>
+</div>
+<div class="card" id="cash">
+<h2 id="cTitle">Cash</h2>
+<p class="note" style="margin-top:0">Log each withdrawal, then note where the cash went whenever you remember. Withdrawals count as spending right away; the notes just tell you where it went. The month follows the tabs above.</p>
+<div class="figs" style="margin-top:14px"><div class="fig" style="background:var(--fill)"><b id="cW">–</b><span>withdrawn</span></div><div class="fig" style="background:var(--fill)"><b id="cS">–</b><span>noted where it went</span></div><div class="fig" style="background:var(--fill)"><b id="cU">–</b><span>not yet accounted for</span></div></div>
+<div class="seg" id="cType" style="margin-top:8px"><button type="button" data-ct="w" class="on">Withdrawal</button><button type="button" data-ct="s">Spent cash on</button></div>
+<div class="chips" id="cCats" hidden></div>
+<form class="cform" id="cForm">
+<label>Amount<input type="number" id="cAmt" inputmode="numeric" min="1" step="1" required></label>
+<label>Date<input type="date" id="cDate" min="2027-01-01" max="2027-12-31" required></label>
+<label>Note<input type="text" id="cNote" maxlength="80" placeholder="Optional"></label>
+<button type="submit" class="pri">Add</button>
+</form>
+<div class="clist" id="cList"></div>
+<div id="cBreak" style="margin-top:12px"></div>
+<p class="note" id="cMsg" aria-live="polite"></p>
+</div>
+</div></section>
+<section class="band" id="history"><div class="wrap">
+
+<h2 id="hTitle">Where the money went, 2024–2026</h2>
+<p class="note" style="margin-top:0">Click any bar to break it down. From the spending workbook (PHP purchases only). Coverage grew over the years: 2026 includes ₱208,883 seen through MariBank alerts and ₱350,495 from UnionBank and MariBank statements (₱206,357 of it sent to family: ₱98,000 house money, ₱84,680 family support, ₱23,677 likely reimbursements), which earlier years don't have. Most of 2026's jump is better tracking, not more spending. Credit card purchases are still missing. 2026 runs to Dec 12.</p>
+<div class="tabs" id="yTabs"></div>
+<div class="figs" style="margin-top:8px"><div class="fig"><b id="hTot">–</b><span id="hTotL">total</span></div><div class="fig"><b id="hAvg">–</b><span>per month</span></div><div class="fig"><b id="hN">–</b><span>purchases</span></div><div class="fig hot"><b id="hGrab">–</b><span>went to Grab</span></div></div>
+<div class="g3">
+<div class="card"><h3 class="s">By category</h3><div id="hCat"></div></div>
+<div class="card"><h3 class="s">Top merchants</h3><div id="hMer"></div></div>
+<div class="stack"><div class="card"><h3 class="s">Month by month</h3>
+<div class="hist" id="hMon" style="height:150px"></div><div class="months" id="hMonL"></div><p class="note" id="hMonN"></p></div>
+<div class="card"><h3 class="s">Grab across the three years</h3>
+<div class="yr yv" id="hGr"></div></div></div>
+</div>
+<div class="card mt" id="hBd">
+<div class="bdh"><div><h3 class="s" id="bdT" style="margin:0">–</h3><span class="note" id="bdN" style="margin:0"></span></div><div class="chips" id="bdF" style="margin:0"></div></div>
+<p class="note" id="bdHint">Click any category, merchant or month above to see what's inside it. Clicks combine, so you can pick Food &amp; dining, then March.</p>
+<div class="bdg">
+<div><h3 class="s" id="bdSL" style="font-size:15px;color:var(--mute)">By merchant</h3><div id="bdS"></div></div>
+<div><div class="bdh" style="margin-bottom:6px"><h3 class="s" style="font-size:15px;color:var(--mute);margin:0">Purchases</h3><div class="seg" id="bdSort" style="width:220px"><button type="button" data-hs="date">Newest</button><button type="button" data-hs="amt">Largest</button></div></div>
+<div class="itwide hbl" id="bdB" style="margin-top:4px"></div><p class="note" style="margin:8px 0 0">Tap a purchase to name what it was, add a note, change its category or split it into parts with their own categories. Saved to your account.</p>
+<button type="button" id="bdMore" style="margin-top:12px" hidden></button></div>
+</div>
+</div>
+</div></section>
+<footer class="band foot"><div class="wrap">
+<h2>What this plan leaves out</h2>
+<ul>
+<li>Rent and savings. Spending lines come from emailed receipts for 2024–2026, plus UnionBank and MariBank statements for 2026.</li>
+<li>Purchases on the RCBC credit card and UnionBank Mastercard. Only their bill payments show in the statements, so those purchases need the card statements.</li>
+<li>USD subscriptions: $190.80 in 2026 to date, kept in dollars and not converted.</li>
+<li>Your plan, income and logged actuals are saved to your account, so they follow you across devices. The 2027 budget Sheet is not updated automatically.</li>
+</ul>
+</div></footer>
+<section class="band" id="today"><div class="wrap">
+<h1 id="tdH">Today</h1>
+<p class="tdd" id="tdD"></p>
+<div class="tdg">
+<div class="card tdk"><span class="lbl2">Free cash left</span><b id="tdLeft">–</b><small id="tdLeftS"></small><div class="tdbar" id="tdBar"><i></i><em hidden></em></div></div>
+<div class="card tdk"><span class="lbl2">To stay on pace</span><b id="tdPer">–</b><small id="tdPerS"></small></div>
+<div class="card tdk"><span class="lbl2">Spent today</span><b id="tdNow">–</b><small id="tdNowS"></small></div>
+<div class="card tdk"><span class="lbl2">Next payday</span><b id="tdPay">–</b><small id="tdPayS"></small></div>
+</div>
+<div class="tdrow">
+<div class="card tdrec"><div class="tdhd"><h3>Latest purchases</h3><a class="lnk" href="#week">Free cash and where it went</a></div><div id="tdRec"></div></div>
+<div class="card tdlife"><div class="tdhd"><h3>Life</h3><a class="lnk" href="#life">Movie log</a></div><div id="tdLife"></div></div>
+</div>
+</div></section>
+<section class="band" id="save"><div class="wrap" id="saveW"><h2>Pay yourself first</h2><p class="note" style="margin-top:0">Savings comes off the top of each payday. The Hexagon minimum, the emergency fund and the time deposit are all here; balances are typed in <a href="#loan">Loan and essentials</a>.</p></div></section>
+<section class="band" id="life"><div class="wrap">
+<div class="lfhd"><div><h1 style="margin-bottom:4px">Movies</h1><p class="note" style="margin:0">Every cinema booking from your receipts, newest first. The nightly email sync adds new ones, and each links to the same purchase in Money. Tap the stars to rate what you watched, and add a poster where none was found.</p></div><div class="lfsw"><div class="seg" id="lfV" role="group" aria-label="Show as"><button type="button" data-lfv="grid">Posters</button><button type="button" data-lfv="list">List</button></div><div class="seg" id="lfY" role="group" aria-label="Year"></div></div></div><div class="lfsheet" id="lfSh" hidden><form id="lfShF"><h3>What did you watch?</h3><p class="sub" id="lfShS"></p>
+<label for="lfShT">Movie title</label><input type="text" id="lfShT" maxlength="80" autocomplete="off" required>
+<div class="row"><div><label for="lfShN">Tickets</label><input type="number" id="lfShN" min="1" max="20" step="1" inputmode="numeric"></div><div><label>Format</label><div class="seg" id="lfShK"><button type="button" data-k="">Regular</button><button type="button" data-k="Director's Club">Director's Club</button><button type="button" data-k="IMAX">IMAX</button></div></div></div>
+<label for="lfShW">With (optional)</label><input type="text" id="lfShW" maxlength="60" placeholder="Solo, or who you went with" autocomplete="off">
+<div class="acts"><button type="button" class="rm" id="lfShR">Clear</button><button type="button" id="lfShC">Cancel</button><button type="submit" class="pri">Save</button></div></form></div>
+<input type="file" id="lfFile" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+<div class="lfk" id="lfK"></div>
+<div class="lfg">
+<div class="card"><p class="lfmsg" id="lfMsg" role="status"></p><div class="lfq" id="lfQ"></div><div id="lfList"></div></div>
+<div class="lfside">
+<div class="card"><h3 class="s" style="margin:0">Cinema spend by month</h3><p class="note" style="margin:4px 0 0" id="lfBN"></p><div class="lfbars" id="lfB"></div><div class="lfbm" id="lfBM"></div></div>
+<div class="card"><h3 class="s" style="margin:0">Cinema charges with no ticket email</h3><p class="note" style="margin:4px 0 8px">Paid at the counter, so the email has no movie name. Tap one to say what you watched and it joins your movies. Snack charges can stay as they are; they still count in the totals.</p><div class="lfcc" id="lfCC"></div></div>
+<p class="note" style="margin:0 4px">Posters from TMDB and iTunes. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+</div>
+</div>
+</div></section>
+<script>
+// Loader. The files below share variables, so they run together like the single page they came
+// from: first the app shell, then everything in js/planner and data/ as ONE block, in this order,
+// then the fold-out animation. Order matters. See README.md.
+(async()=>{
+ const MAIN=[
+  'js/planner/01-plan-lines.js',
+  'data/history-by-category.js',
+  'js/planner/02-income-savings.js',
+  'data/transactions.js',
+  'js/planner/03-spending-history.js',
+  'js/planner/04-loan-essentials.js',
+  'js/planner/05-actuals-cash-sync.js',
+  'js/planner/06-year-end-networth-health.js',
+  'js/planner/07-payday-budget.js',
+  'js/planner/08-paydays-hero-chart.js',
+  'js/planner/09-itemized-email-sinking.js',
+  'js/planner/10-today.js',
+  'data/movies.js',
+  'js/planner/11-life-movies.js'];
+ const get=p=>fetch(p,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(p+' '+r.status);return r.text()});
+ const run=(code,name)=>{const s=document.createElement('script');s.textContent=code+'\n//# sourceURL='+name;document.body.appendChild(s)};
+ try{
+  const [shell,main,fold]=await Promise.all([get('js/app-shell.js'),Promise.all(MAIN.map(get)),get('js/details-anim.js')]);
+  run(shell,'app-shell.js');run('{\n'+main.join('\n')+'\n}','planner.js');run(fold,'details-anim.js');
+ }catch(e){console.error(e);document.body.insertAdjacentHTML('afterbegin','<p style="padding:24px">The planner could not load. Reload to try again.</p>')}
+ finally{document.getElementById('bootcss')?.remove()}
+})();
+</script>
+</body>
+</html>
