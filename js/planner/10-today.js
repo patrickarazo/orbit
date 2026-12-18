@@ -47,5 +47,5 @@ function renderToday(){const el=$('tdLeft');if(!el)return;const today=new Date(n
  const es=lifeEntries().list,y=String(today.getFullYear()),ly=es.filter(e=>e.d.slice(0,4)===y),last=es[0];
  $('tdLife').innerHTML=last?`<div class="tdpost">${posterHtml(last,`data-golife="${esc(last.id)}"`)}<div><span class="lbl2">Last watched</span><h4 style="margin:6px 0 2px;font-size:20px;font-weight:600;letter-spacing:-.02em">${esc(last.title)}</h4><div class="lfmeta">${dLbl(last.d)} · ${esc(last.br)}${last.tix===1?' · Solo':` · ${last.tix} tickets`}</div>${starHtml(last.id)}</div></div><p class="note">${ly.length?`${ly.length} movie${ly.length>1?'s':''} in ${y}, ${peso(ly.reduce((t,e)=>t+e.paid,0)).replace(/\.00$/,'')} including snacks.`:`No movies logged in ${y} yet.`}</p>`:'<p class="note" style="margin:0">No movies yet.</p>'}
 // ┌─ Continues in 11-life-movies.js ─────────────────────────────────────────────┐
-// │ data/movies.js loads in between (MV0, MVC0, POSTERS).                        │
+// │ data/movies/*.json load in between (MV0, MVC0, POSTERS).                     │
 // └──────────────────────────────────────────────────────────────────────────────┘
