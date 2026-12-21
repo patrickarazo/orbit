@@ -70,7 +70,7 @@ document.addEventListener('click', (e) => {
 function mcData() {
   const o = OPTS.find((x) => x.id === E.opt) || OPTS[0],
     p = plan(o),
-    inst = p.mini.slice(0, 12).map((v, i) => v + p.mb[i]);
+    inst = p.sum.slice(0, 12);
   const pay = [E.cut.pay5, E.cut.pay20],
     share = (w, h) => (w === 's' ? 0.5 : (w === 'a') === (h === 0) ? 1 : 0);
   return PD.map(({ i, h }) => {

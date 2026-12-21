@@ -19,7 +19,7 @@ const offE = (k) => !!E.end[k];
 function endItems() {
   const o = OPTS.find((x) => x.id === E.opt) || OPTS[0],
     p = plan(o),
-    inst = p.mini.slice(0, 12).map((v, i) => v + p.mb[i]);
+    inst = p.sum.slice(0, 12);
   const st = [
     { k: 'st-rcbc', n: 'RCBC savings', v: E.rcbc },
     { k: 'st-td', n: 'RCBC time deposit', v: E.td },
@@ -79,7 +79,13 @@ function endItems() {
     extra.push({
       k: 'x-inst',
       n: 'Installments due in 2027',
-      d: o.term ? 'Mac mini and ' + o.n.replace(/,.*$/, '') : 'Mac mini',
+      d: [
+        p.mini[0] ? 'Mac mini' : '',
+        o.term ? o.n.replace(/,.*$/, '') : '',
+        p.lp[0] ? 'St. Peter life plans' : '',
+      ]
+        .filter(Boolean)
+        .join(', '),
       v: it,
       m: inst,
     });
@@ -329,7 +335,8 @@ function renderHealth() {
   const mini = ia
       .slice(0, 12)
       .reduce((t, v, i) => t + ((+E.miniLeft || 0) > i ? +E.mini || 0 : 0), 0),
-    mb = ia.slice(0, 12).reduce((t, v) => t + v, 0) - mini,
+    mbs = plan(OPTS.find((x) => x.id === E.opt) || OPTS[0]).mb.slice(0, 12),
+    mb = mbs.reduce((t, v) => t + v, 0),
     gp = cutOn('tech') ? (S.tech || 0) * 12 : 0,
     tt = mini + mb + gp,
     pct = pay ? (tt / (pay * 12)) * 100 : 0;
@@ -351,9 +358,7 @@ function renderHealth() {
       mb,
       'var(--s5)',
       'MacBook installments',
-      mb
-        ? `${ia.slice(0, 12).filter((v, i) => v - ((+E.miniLeft || 0) > i ? +E.mini || 0 : 0) > 0).length} payments in 2027`
-        : 'None in 2027',
+      mb ? `${mbs.filter((v) => v > 0).length} payments in 2027` : 'None in 2027',
     ],
     [gp, 'var(--s4)', 'Gadgets pot', `${P(cur)} a month`],
   ];

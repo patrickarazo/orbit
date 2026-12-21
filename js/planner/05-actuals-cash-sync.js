@@ -450,6 +450,7 @@ const savePlan = () => {
             E.paid = JSON.parse(JSON.stringify(d.E.paid));
           if (Array.isArray(d.E.lumps)) E.lumps = JSON.parse(JSON.stringify(d.E.lumps));
           if (Array.isArray(d.E.nwG)) E.nwG = JSON.parse(JSON.stringify(d.E.nwG));
+          if (Array.isArray(d.E.lp)) E.lp = JSON.parse(JSON.stringify(d.E.lp));
         }
         render();
       }
@@ -500,6 +501,7 @@ const savePlan = () => {
                 E.paid = JSON.parse(JSON.stringify(d.E.paid));
               if (Array.isArray(d.E.lumps)) E.lumps = JSON.parse(JSON.stringify(d.E.lumps));
               if (Array.isArray(d.E.nwG)) E.nwG = JSON.parse(JSON.stringify(d.E.nwG));
+              if (Array.isArray(d.E.lp)) E.lp = JSON.parse(JSON.stringify(d.E.lp));
             }
             save();
             saveI();

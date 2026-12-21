@@ -15,7 +15,7 @@
 // ║           hexV() = the Hexagon minimum kept in RCBC (default ₱100,000), not  ║
 // ║           counted as emergency money.                                        ║
 // ║ Laptop:   OPTS (config/laptop-options.json); plan(o) gives 24 months of Mac  ║
-// ║           mini and MacBook payments.                                         ║
+// ║           mini, MacBook and St. Peter life plan payments.                    ║
 // ╚══════════════════════════════════════════════════════════════════════════════╝
 let E = JSON.parse(JSON.stringify(E0));
 try {
@@ -47,6 +47,7 @@ try {
     if (s.paid && typeof s.paid === 'object') E.paid = s.paid;
     if (Array.isArray(s.lumps)) E.lumps = s.lumps;
     if (Array.isArray(s.nwG)) E.nwG = s.nwG;
+    if (Array.isArray(s.lp)) E.lp = s.lp;
   }
 } catch (e) {}
 // ┌─ saveE(): save E here and to the database ───────────────────────────────────┐
@@ -94,7 +95,7 @@ function nowK() {
 function instArr() {
   const o = OPTS.find((x) => x.id === E.opt) || OPTS[0],
     p = plan(o);
-  return Array.from({ length: 30 }, (_, i) => (p.mini[i] || 0) + (p.mb[i] || 0));
+  return Array.from({ length: 30 }, (_, i) => p.sum[i] || 0);
 }
 function basicsM() {
   return EVD.reduce((t, g) => t + g[1].reduce((a, id) => a + (S[id] || 0), 0), 0);
@@ -559,12 +560,17 @@ document.addEventListener('change', (e) => {
   render();
 });
 
-// ┌─ Installments: laptop options (#inst) ───────────────────────────────────────┐
+// ┌─ Installments: life plans, laptop options (#inst) ───────────────────────────┐
 // │ OPTS (config/laptop-options.json). Each option: price, and either term       │
 // │ (months at 0%) with a start month, or cash:true. start "after" waits until   │
 // │ the Mac mini installment ends.                                               │
 // │ E.mini / E.miniLeft: the Mac mini payment and payments left.                 │
-// │ plan(o) -> {mini[24], mb[24], st, ml}: monthly amounts from Jan 2027.        │
+// │ E.lp: St. Peter life plans [{id, n plan, who, no contract number, amt a      │
+// │ month, left payments left from Jan 2027, day due day}]. Each payment covers  │
+// │ the next month's due date.                                                   │
+// │ plan(o) -> {mini[24], mb[24], lp[24], sum[24], st, ml}: monthly amounts from │
+// │ Jan 2027; sum is all of them together.                                       │
+// │ instNow(): what is being paid a month right now, before January 2027.        │
 // └──────────────────────────────────────────────────────────────────────────────┘
 if (!('mini' in E)) E.mini = 4167;
 if (!('miniLeft' in E)) E.miniLeft = 10;
@@ -582,8 +588,14 @@ function plan(o) {
   const mb = Array.from({ length: 24 }, (_, i) =>
     o.term && i >= st && i < st + o.term ? o.price / o.term : 0,
   );
-  return { mini, mb, st, ml };
+  const lp = Array.from({ length: 24 }, (_, i) =>
+      E.lp.reduce((t, x) => t + (i < x.left ? x.amt : 0), 0),
+    ),
+    sum = mini.map((v, i) => v + mb[i] + lp[i]);
+  return { mini, mb, lp, sum, st, ml };
 }
+const lpNow = () => E.lp.reduce((t, x) => t + (x.left > 0 ? x.amt : 0), 0);
+const instNow = () => (E.miniLeft > 0 ? +E.mini || 0 : 0) + lpNow();
 function renderInst() {
   const tot = L.reduce((a, l) => a + S[l.id], 0),
     normal = I.pay - tot - (I.save || 0),
@@ -598,12 +610,16 @@ function renderInst() {
     const e = $(id);
     if (document.activeElement !== e) e.value = E[k];
   }
-  const now = E.miniLeft > 0 ? E.mini : 0;
+  renderLp();
+  const now = instNow(),
+    run = [
+      ...(E.miniLeft > 0 ? [['Mac mini', E.miniLeft]] : []),
+      ...E.lp.filter((x) => x.left > 0).map((x) => [x.n, x.left]),
+    ];
   $('kNow').textContent = peso(now);
-  $('kNowT').textContent =
-    E.miniLeft > 0
-      ? `Mac mini only, ending ${mlab(E.miniLeft - 1)}. That's ${Math.round((now / normal) * 100)}% of what's left in a normal month after planned spending.`
-      : 'Nothing committed.';
+  $('kNowT').textContent = run.length
+    ? `${run.map(([n, l]) => `${n} to ${mlab(l - 1)}`).join(', ')}.${normal > 0 ? ` That's ${Math.round((now / normal) * 100)}% of what's left in a normal month after planned spending.` : ''}`
+    : 'Nothing committed.';
   if (!$('opts').children.length)
     $('opts').innerHTML = OPTS.map(
       (o) =>
@@ -611,7 +627,7 @@ function renderInst() {
     ).join('');
   for (const o of OPTS) {
     const p = plan(o),
-      peak = Math.max(...p.mini.map((v, i) => v + p.mb[i]));
+      peak = Math.max(...p.sum);
     $('or-' + o.id).innerHTML = o.cash
       ? `${peso(o.price)}<small>once, from savings</small>`
       : o.term
@@ -621,13 +637,13 @@ function renderInst() {
   }
   const o = OPTS.find((x) => x.id === E.opt) || OPTS[0],
     p = plan(o),
-    sum = p.mini.map((v, i) => v + p.mb[i]),
+    sum = p.sum,
     peak = Math.max(...sum);
   const mx = Math.max(peak, 1);
   $('tl').innerHTML = sum
     .map(
       (v, i) =>
-        `<div class="c" title="${mlab(i)}: ${peso(v)}">${p.mini[i] ? `<i class="a" style="height:${(p.mini[i] / mx) * 100}%"></i>` : ''}${p.mb[i] ? `<i class="b" style="height:${(p.mb[i] / mx) * 100}%"></i>` : ''}</div>`,
+        `<div class="c" title="${mlab(i)}: ${peso(v)}">${p.mini[i] ? `<i class="a" style="height:${(p.mini[i] / mx) * 100}%"></i>` : ''}${p.mb[i] ? `<i class="b" style="height:${(p.mb[i] / mx) * 100}%"></i>` : ''}${p.lp[i] ? `<i class="l" style="height:${(p.lp[i] / mx) * 100}%"></i>` : ''}</div>`,
     )
     .join('');
   $('kPeak').textContent = peso(peak);
@@ -646,7 +662,7 @@ function renderInst() {
     o.cash && after < target
       ? `Paying cash would take savings below your ${peso(target)} emergency fund target.`
       : o.id === 'wait13'
-        ? 'Waiting keeps only one installment running at a time, but the current 0% promo will have ended.'
+        ? 'Waiting keeps only one Mac installment running at a time, but the current 0% promo will have ended.'
         : '';
   const items = [];
   if (E.miniLeft > 0)
@@ -657,12 +673,42 @@ function renderInst() {
     items.push(
       `<div class="end"><span><i class="dot" style="background:var(--blue)"></i>${o.n.replace(/, \d+ months|, then.*$/, '')} · ${peso(o.price / o.term)} a month</span><span>${mlab(p.st)} to ${mlab(p.st + o.term - 1)}</span></div>`,
     );
+  for (const x of E.lp)
+    if (x.left > 0)
+      items.push(
+        `<div class="end"><span><i class="dot" style="background:var(--s4)"></i>${x.n} life plan · ${peso(x.amt)} a month</span><span>ends ${mlab(x.left - 1)}</span></div>`,
+      );
   if (o.cash)
     items.push(
       `<div class="end"><span>${o.n} · paid once</span><span>${peso(o.price)} from savings</span></div>`,
     );
   $('ends').innerHTML =
     items.join('') || '<div class="end"><span>No installments</span><span></span></div>';
+}
+// ┌─ St. Peter life plans card ──────────────────────────────────────────────────┐
+// │ One row per plan in E.lp, built once; the payments-left box is the only      │
+// │ thing to edit. Shows what is left to pay and when the money frees up.        │
+// └──────────────────────────────────────────────────────────────────────────────┘
+function renderLp() {
+  if ($('lpList').children.length !== E.lp.length)
+    $('lpList').innerHTML = E.lp
+      .map(
+        (x) =>
+          `<div class="irow"><label for="lp-${x.id}">${x.n}<small>${x.who} · ${x.no}</small><small id="lpd-${x.id}"></small></label><input type="number" id="lp-${x.id}" data-lp="${x.id}" inputmode="numeric" step="1" min="0" max="24" aria-label="${x.n} payments left"></div>`,
+      )
+      .join('');
+  for (const x of E.lp) {
+    const e = $('lp-' + x.id);
+    if (document.activeElement !== e) e.value = x.left;
+    $('lpd-' + x.id).textContent = x.left
+      ? `${peso(x.amt)} a month · ${peso(x.amt * x.left)} left · last payment ${mlab(x.left - 1)}`
+      : 'Fully paid';
+  }
+  const mx = Math.max(0, ...E.lp.map((x) => x.left));
+  $('lpT').textContent = peso(E.lp.reduce((t, x) => t + x.amt * x.left, 0));
+  $('lpN').textContent = mx
+    ? `${peso(lpNow())} a month now. All of it is free from ${mlab(mx)}.`
+    : 'Both plans are fully paid.';
 }
 document.addEventListener('change', (e) => {
   if (e.target.name === 'opt') {
@@ -674,6 +720,13 @@ document.addEventListener('change', (e) => {
 document.addEventListener('input', (e) => {
   const t = e.target,
     m = { mAmt: 'mini', mLeft: 'miniLeft' };
+  if (t.dataset && t.dataset.lp) {
+    const left = Math.min(24, Math.max(0, Math.round(+t.value || 0)));
+    E.lp = E.lp.map((x) => (x.id === t.dataset.lp ? { ...x, left } : x));
+    saveE();
+    render();
+    return;
+  }
   if (m[t.id]) {
     E[m[t.id]] = Math.max(0, +t.value || 0);
     saveE();

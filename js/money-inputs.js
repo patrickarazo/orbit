@@ -1,9 +1,9 @@
 // ╔═ money-inputs.js · money field formatting ═══════════════════════════════════╗
 // ║ Runs first, from <head>, before anything else on the page.                   ║
 // ║                                                                              ║
-// ║ Turns every <input type="number"> (except #nwHS and #mLeft) into a text      ║
-// ║ field that shows 12,345.67 when you are not in it and plain digits while you ║
-// ║ type.                                                                        ║
+// ║ Turns every <input type="number"> (except #nwHS, #mLeft and data-lp) into a  ║
+// ║ text field that shows 12,345.67 when you are not in it and plain digits      ║
+// ║ while you type.                                                              ║
 // ║                                                                              ║
 // ║ It also patches HTMLInputElement.value, so reading .value on a money field   ║
 // ║ always gives the number without commas. The rest of the code never has to    ║
@@ -45,7 +45,7 @@
   // │ and formats placeholders too.                                              │
   // └────────────────────────────────────────────────────────────────────────────┘
   const conv = (el) => {
-    if (el.tagName !== 'INPUT' || el.type !== 'number' || NOT.has(el.id)) return;
+    if (el.tagName !== 'INPUT' || el.type !== 'number' || NOT.has(el.id) || el.dataset.lp) return;
     const raw = D.get.call(el);
     el.type = 'text';
     el.inputMode = 'decimal';
