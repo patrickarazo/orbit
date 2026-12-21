@@ -168,3 +168,4 @@
 .fdpi.can{padding:10px 10px;margin:0 -10px;border-radius:12px}
 .fdpi.open{background:color-mix(in srgb,var(--fill) 60%,transparent)}
 .fdpi.open .fdhist{background:var(--card)}
+.fdhist p{margin:6px 0 0;font-size:12.5px;color:var(--mute)}

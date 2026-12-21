@@ -543,13 +543,23 @@ function fdPlRender() {
     }
   for (const r of Object.values(RC.r || {}))
     if (fdBrand(r.pl) === pl)
-      for (const [q, n, a] of r.it || []) {
+      for (const [q, n, a, op] of r.it || []) {
         const k = norm(n),
           o = (by[k] = by[k] || { n, c: 0, last: r.d, pts: [], amt: 0 });
-        if (+a > 0) o.pts.push([r.d, +a / (+q || 1)]);
+        if (+a > 0) o.pts.push([r.d, +a / (+q || 1), op ? String(op).split(', ').length : 0, op || '']);
         o.amt += +a || 0;
       }
-  for (const o of Object.values(by)) o.pts.sort((a, b) => a[0].localeCompare(b[0]));
+  // ┌─ Like-for-like prices ─────────────────────────────────────────────────────┐
+  // │ Grab prices an item's paid add-ons (a sundae, bigger fries) into its line, │
+  // │ so only orders with the fewest choices for that item (usually just the     │
+  // │ drink) count as its price. The rest are kept as o.extra.                   │
+  // └────────────────────────────────────────────────────────────────────────────┘
+  for (const o of Object.values(by)) {
+    o.pts.sort((a, b) => a[0].localeCompare(b[0]));
+    const mn = Math.min(...o.pts.map((x) => x[2]));
+    o.extra = o.pts.filter((x) => x[2] > mn);
+    o.pts = o.pts.filter((x) => x[2] === mn);
+  }
   const rows = Object.values(by).map((o) => {
     const f = o.pts[0],
       l = o.pts[o.pts.length - 1];
@@ -589,7 +599,7 @@ function fdPlRender() {
                   ([d, v, c]) =>
                     `<div><span>${dLbl(d)}, ${d.slice(0, 4)}</span><span>${P(v)}</span><span class="${c > 0 ? 'up' : c < 0 ? 'dn' : ''}">${c ? (c > 0 ? '+' : '−') + P(Math.abs(c)) : 'First price'}</span></div>`,
                 )
-                .join('')}</div>`
+                .join('')}${o.extra.length ? `<p>${o.extra.length} order${o.extra.length > 1 ? 's' : ''} with paid add-ons left out, e.g. ${esc(o.extra[o.extra.length - 1][3])} at ${P(o.extra[o.extra.length - 1][1])}.</p>` : ''}</div>`
             : '') +
           `</div>`
         );
