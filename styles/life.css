@@ -169,3 +169,4 @@
 .fdpi.open{background:color-mix(in srgb,var(--fill) 60%,transparent)}
 .fdpi.open .fdhist{background:var(--card)}
 .fdhist p{margin:6px 0 0;font-size:12.5px;color:var(--mute)}
+.fdhist .x span small{display:block;font-size:11.5px;color:var(--mute)}.fdhist .x{margin-top:4px}

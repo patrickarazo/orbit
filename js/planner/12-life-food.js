@@ -550,15 +550,26 @@ function fdPlRender() {
         o.amt += +a || 0;
       }
   // ┌─ Like-for-like prices ─────────────────────────────────────────────────────┐
-  // │ Grab prices an item's paid add-ons (a sundae, bigger fries) into its line, │
-  // │ so only orders with the fewest choices for that item (usually just the     │
-  // │ drink) count as its price. The rest are kept as o.extra.                   │
+  // │ Grab prices an item's paid choices (a sundae, a milk swap, extra sauce)    │
+  // │ into its line. So only orders with the fewest choices count; if those have │
+  // │ more than one choice each, only the most common exact set of choices       │
+  // │ counts (o.with). The rest are kept as o.extra and listed under the         │
+  // │ history.                                                                   │
   // └────────────────────────────────────────────────────────────────────────────┘
   for (const o of Object.values(by)) {
     o.pts.sort((a, b) => a[0].localeCompare(b[0]));
     const mn = Math.min(...o.pts.map((x) => x[2]));
-    o.extra = o.pts.filter((x) => x[2] > mn);
-    o.pts = o.pts.filter((x) => x[2] === mn);
+    let keep = o.pts.filter((x) => x[2] === mn);
+    o.with = '';
+    if (mn > 1) {
+      const g = {};
+      for (const x of keep) (g[x[3]] = g[x[3]] || []).push(x);
+      const best = Object.values(g).sort((a, b) => b.length - a.length || b[b.length - 1][0].localeCompare(a[a.length - 1][0]))[0];
+      keep = best;
+      o.with = best[0][3];
+    }
+    o.extra = o.pts.filter((x) => !keep.includes(x));
+    o.pts = keep;
   }
   const rows = Object.values(by).map((o) => {
     const f = o.pts[0],
@@ -585,11 +596,12 @@ function fdPlRender() {
         for (let i = 0; i < o.pts.length; i++)
           if (!i || Math.abs(o.pts[i][1] - o.pts[i - 1][1]) >= 0.5) chg.push([o.pts[i][0], o.pts[i][1], i ? o.pts[i][1] - o.pts[i - 1][1] : 0]);
         const kk = norm(o.n),
-          open = fdPlX.has(kk) && chg.length > 1;
+          can = chg.length > 1 || o.extra.length > 0,
+          open = fdPlX.has(kk) && can;
         return (
-          `<div class="fdpi${chg.length > 1 ? ' can' : ''}${open ? ' open' : ''}"${chg.length > 1 ? ` data-fdx="${esc(kk)}" role="button" tabindex="0" aria-expanded="${open}"` : ''}><button type="button" class="fdth" data-fdpic="${esc(k)}" aria-label="${du ? 'Change' : 'Add'} photo for ${esc(o.n)}">${du ? `<img src="${esc(du)}" alt="">` : '+'}</button>` +
+          `<div class="fdpi${can ? ' can' : ''}${open ? ' open' : ''}"${can ? ` data-fdx="${esc(kk)}" role="button" tabindex="0" aria-expanded="${open}"` : ''}><button type="button" class="fdth" data-fdpic="${esc(k)}" aria-label="${du ? 'Change' : 'Add'} photo for ${esc(o.n)}">${du ? `<img src="${esc(du)}" alt="">` : '+'}</button>` +
           `<div><b>${esc(o.n)}</b><small>${o.c ? o.c + '× · ' : ''}${o.amt ? P(o.amt) + ' in all · ' : ''}last ${dLbl(o.last)}, ${o.last.slice(0, 4)}</small></div>` +
-          `<div class="fdpp">${o.p ? `<b>${P(o.p)}</b>${chg.length > 1 ? `<small class="fdnc">${chg.length - 1} change${chg.length > 2 ? 's' : ''} ▾</small>` : ''}${o.pts.length > 1 ? `<small class="${ch > 0 ? 'up' : ch < 0 ? 'dn' : ''}">${ch ? (ch > 0 ? '+' : '−') + P(Math.abs(ch)) + ` (${Math.round(Math.abs(o.pc) * 100)}%)` : 'No change'} since ${MN[+o.since.slice(5, 7) - 1]} ${o.since.slice(0, 4)}</small>` : '<small>One price so far</small>'}` : '<small>No price yet</small>'}</div>` +
+          `<div class="fdpp">${o.p ? `<b>${P(o.p)}</b>${chg.length > 1 ? `<small class="fdnc">${chg.length - 1} change${chg.length > 2 ? 's' : ''} ▾</small>` : o.extra.length ? `<small class="fdnc">${o.extra.length} other order${o.extra.length > 1 ? 's' : ''} ▾</small>` : ''}${o.pts.length > 1 ? `<small class="${ch > 0 ? 'up' : ch < 0 ? 'dn' : ''}">${ch ? (ch > 0 ? '+' : '−') + P(Math.abs(ch)) + ` (${Math.round(Math.abs(o.pc) * 100)}%)` : 'No change'} since ${MN[+o.since.slice(5, 7) - 1]} ${o.since.slice(0, 4)}</small>` : '<small>One price so far</small>'}` : '<small>No price yet</small>'}</div>` +
           `<div class="fdspw">${fdSpark(o.pts)}</div>` +
           (open
             ? `<div class="fdhist">${chg
@@ -599,7 +611,15 @@ function fdPlRender() {
                   ([d, v, c]) =>
                     `<div><span>${dLbl(d)}, ${d.slice(0, 4)}</span><span>${P(v)}</span><span class="${c > 0 ? 'up' : c < 0 ? 'dn' : ''}">${c ? (c > 0 ? '+' : '−') + P(Math.abs(c)) : 'First price'}</span></div>`,
                 )
-                .join('')}${o.extra.length ? `<p>${o.extra.length} order${o.extra.length > 1 ? 's' : ''} with paid add-ons left out, e.g. ${esc(o.extra[o.extra.length - 1][3])} at ${P(o.extra[o.extra.length - 1][1])}.</p>` : ''}</div>`
+                .join('')}${o.with ? `<p>Prices with: ${esc(o.with)}</p>` : ''}${
+                o.extra.length
+                  ? `<p>Left out, because the choices differ and Grab adds their cost to the price:</p>${o.extra
+                      .slice(-6)
+                      .reverse()
+                      .map(([d, v, , op]) => `<div class="x"><span>${dLbl(d)}, ${d.slice(0, 4)}<small>${esc(op)}</small></span><span>${P(v)}</span><span></span></div>`)
+                      .join('')}${o.extra.length > 6 ? `<p>and ${o.extra.length - 6} more.</p>` : ''}`
+                  : ''
+              }</div>`
             : '') +
           `</div>`
         );
