@@ -11,7 +11,7 @@
 // ║                                                                              ║
 // ║ Title keys are norm(title): lower case, letters and digits only.             ║
 // ╟──────────────────────────────────────────────────────────────────────────────╢
-// ║ The last two } lines close the blocks opened in 10 and 09.                   ║
+// ║ Runs inside the blocks opened in 10 and 09; 12 closes them.                  ║
 // ╚══════════════════════════════════════════════════════════════════════════════╝
 let LIFE = { rate: {}, poster: {} },
   lfYr = null,
@@ -551,8 +551,9 @@ $('lfShF').addEventListener('submit', (e) => {
   lfMsg(`${t} added to your movies. Use Add poster on its card for a poster.`);
 });
 // ┌─ Saving and poster uploads ──────────────────────────────────────────────────┐
-// │ shrink(): turns a picked image into a 400x600 JPEG (about 40-80 KB) before   │
-// │ it is stored with window.claude.use("assets").                               │
+// │ shrink(file, W, H): turns a picked image into a W x H JPEG (400x600, about   │
+// │ 40-80 KB; Food photos are 400x400) before it is stored with                  │
+// │ window.claude.use("assets").                                                 │
 // └──────────────────────────────────────────────────────────────────────────────┘
 function saveLife() {
   if (dbRef)
@@ -561,10 +562,8 @@ function saveLife() {
       .set(JSON.parse(JSON.stringify(LIFE)))
       .catch(() => {});
 }
-async function shrink(file) {
+async function shrink(file, W = 400, H = 600) {
   const bm = await createImageBitmap(file),
-    W = 400,
-    H = 600,
     c = document.createElement('canvas');
   c.width = W;
   c.height = H;
@@ -672,7 +671,3 @@ try {
   renderToday();
   renderLife();
 } catch (e) {}
-// ┌─ End of the blocks opened in 10 and 09 ──────────────────────────────────────┐
-// └──────────────────────────────────────────────────────────────────────────────┘
-}
-}

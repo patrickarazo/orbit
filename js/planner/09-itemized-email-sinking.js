@@ -1024,6 +1024,7 @@
           LOG = sn.exists ? JSON.parse(JSON.stringify(sn.data())) : { days: {} };
           if (!LOG.days) LOG.days = {};
           renderItems();
+          if (typeof renderFood === 'function') renderFood();
         },
         () => {},
       );

@@ -1,6 +1,7 @@
 // ╔═ app-shell.js · views, sidebar, tab bar, #links ═════════════════════════════╗
 // ║ Runs before the planner block. It takes the <section>s that index.html       ║
-// ║ already has and moves them into four views: Today, Money, Life, Savings.     ║
+// ║ already has and moves them into five views: Today, Money, Life, Food and     ║
+// ║ Savings.                                                                     ║
 // ║                                                                              ║
 // ║ - Sidebar on wide screens (Mac), bottom tab bar on phones (900px or less).   ║
 // ║ - Every #link click switches to the right view, then scrolls to the section. ║
@@ -21,6 +22,7 @@
     money:
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.8"/><path d="M6 9.5v5M18 9.5v5" stroke-linecap="round"/></svg>',
     life: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9h18M8 4.5 10 9M14 4.5 16 9" stroke-linecap="round"/><path d="m10.5 12.5 4 2.2-4 2.2z" fill="currentColor" stroke="none"/></svg>',
+    food: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v7.5M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 10.5V21"/><path d="M17 21V3c-2.2 1-3.5 3.6-3.5 7 0 1.7 1.2 3 3.5 3"/></svg>',
     savings:
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 4l9 5.5"/><path d="M5 10v7.5M9.7 10v7.5M14.3 10v7.5M19 10v7.5M3 20h18"/></svg>',
   };
@@ -55,6 +57,14 @@
       ],
     ],
     ['life', 'Life', [['life', 'Movies']]],
+    [
+      'food',
+      'Food',
+      [
+        ['meals', 'Overview'],
+        ['dishes', 'Places and dishes'],
+      ],
+    ],
     [
       'savings',
       'Savings',

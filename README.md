@@ -4,13 +4,14 @@ pat's personal app for money and life. Not a fixed budget, more a guide that pul
 It runs as a Claude artifact (https://claude.ai/artifact/EkDibPu7EpXUBb72MGuBFe). There is no build step:
 the files in this repo are exactly the files the artifact serves.
 
-## The four views
+## The five views
 
 | View | Sections (element ids) | Code |
 |---|---|---|
 | **Today** | `today`, `week` (Free cash), `checkin` (Payday check-ins) | `10-today.js`, `07-payday-budget.js`, `09-itemized-email-sinking.js` |
 | **Money** | `plan`, `money` (Income), `cutoff` (Payday budget), `sinking`, `end`, `spend`, installments, actuals and cash, credit cards, history | `01` to `09` in `js/planner/` |
 | **Life** | `life` (Movies) | `11-life-movies.js`, `data/movies/`, `posters/` |
+| **Food** | `meals` (Overview), `dishes` (Places and dishes) | `12-life-food.js`, db doc `plan/food` |
 | **Savings** | `networth`, `health`, `save` (Pay yourself first), `loan`, `amort` | `04-loan-essentials.js`, `06-year-end-networth-health.js`, `02-income-savings.js` |
 
 Which section sits in which view is set by the list `V` at the top of `js/app-shell.js`.
@@ -30,7 +31,7 @@ js/
   constants.js             names the code relies on: month names, browser storage keys, payday chart series
   app-shell.js             builds the sidebar, tab bar and views, handles #links
   details-anim.js          smooth open and close for fold-out groups
-  planner/01 ... 11        the planner itself, in the order it runs (see the first line of each file)
+  planner/01 ... 12        the planner itself, in the order it runs (see the first line of each file)
 config/                    settings: reference values that rarely change (see "Three kinds of values")
   plan-lines.json          G line groups, L budget lines, AVG order costs, pre Grab cap presets, DIRECT
   paydays.json             CUT_DEF which payday pays each bill, NC_BILL, HOL27 holidays, PRE26 Dec 2026 paydays
@@ -66,7 +67,7 @@ Every comment goes inside a box: no loose `//` lines and no comments at the end 
 Every box is the same width and its right border ends at column 83, whatever the indent. Text that
 doesn't fit wraps inside the box, never past the border.
 
-The JS is formatted with Prettier (`.prettierrc`). Prettier can't format `09`, `10` and `11` on
+The JS is formatted with Prettier (`.prettierrc`). Prettier can't format `09` to `12` on
 their own, because their `{ }` blocks span files (see the boxes at the top of 09 and 10).
 
 ## How the scripts load (read before moving code)

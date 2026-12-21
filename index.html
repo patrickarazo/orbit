@@ -455,6 +455,40 @@
 </div>
 </div>
 </div></section>
+<section class="band" id="meals"><div class="wrap">
+<div class="lfhd"><div><h1 style="margin-bottom:4px">Food</h1><p class="note" style="margin:0">What you eat, from your GrabFood and restaurant receipts since 2024. The nightly email sync adds new orders with the dishes on the receipt. Log meals you cook or pay for in cash, and tap any meal to fix what you had.</p></div><div class="lfsw"><button type="button" class="pri" id="fdAdd">Log a meal</button><div class="seg" id="fdY" role="group" aria-label="Year"></div></div></div>
+<div class="lfsheet" id="fdSh" hidden><form id="fdShF"><h3 id="fdShH">Log a meal</h3><p class="sub" id="fdShS"></p>
+<label>What you had</label><p class="fdhint" id="fdShHint"></p><div id="fdShI"></div><button type="button" class="lnk" id="fdShA">Add an item</button>
+<div class="row"><div><label for="fdShD">Date</label><input type="date" id="fdShD"></div><div><label>Meal</label><div class="seg" id="fdShM"><button type="button" data-m="b">Breakfast</button><button type="button" data-m="l">Lunch</button><button type="button" data-m="s">Snack</button><button type="button" data-m="d">Dinner</button></div></div></div>
+<div class="fdnew"><label for="fdShW">Where (optional)</label><input type="text" id="fdShW" maxlength="60" placeholder="Home, or the place" autocomplete="off"></div>
+<div class="acts"><button type="button" class="rm" id="fdShR">Delete</button><button type="button" id="fdShC">Cancel</button><button type="submit" class="pri">Save</button></div></form></div>
+<div class="lfk" id="fdK"></div>
+<div class="lfg">
+<div class="fdmain">
+<div class="card"><div class="fdhd"><h3 class="s" style="margin:0">Nutrition, last 14 days</h3><span class="lbl2">Rough estimate</span></div><p class="note" style="margin:4px 0 0" id="fdNN"></p><div class="lfbars fdnb" id="fdNB"></div><div class="lfbm fdnb" id="fdNM"></div><p class="lfmsg" id="fdMsg" role="status"></p></div>
+<div class="card"><h3 class="s" style="margin:0">Meals</h3><div id="fdList" style="margin-top:14px"></div><button type="button" id="fdMore" hidden>Show more</button></div>
+</div>
+<div class="lfside">
+<div class="card"><h3 class="s" style="margin:0">Orders by month</h3><p class="note" style="margin:4px 0 0" id="fdBN"></p><div class="lfbars" id="fdB"></div><div class="lfbm" id="fdBM"></div></div>
+<div class="card"><h3 class="s" style="margin:0">What you order</h3><div id="fdC" style="margin-top:8px"></div></div>
+<div class="card"><h3 class="s" style="margin:0">Favourite places</h3><div id="fdP" style="margin-top:8px"></div></div>
+<div class="card"><h3 class="s" style="margin:0">Day of the week</h3><p class="note" style="margin:4px 0 0" id="fdWN"></p><div class="lfbars fdw" id="fdW"></div><div class="lfbm fdw" id="fdWM"></div></div>
+<div class="card" id="fdTC" hidden><h3 class="s" style="margin:0">Meal times</h3><p class="note" style="margin:4px 0 8px">From receipts with a time and meals you logged.</p><div id="fdT"></div></div>
+</div>
+</div>
+</div></section>
+<section class="band" id="dishes"><div class="wrap">
+<div class="lfhd"><div><h1 style="margin-bottom:4px">Places and dishes</h1><p class="note" style="margin:0" id="fdDN"></p></div><div class="lfsw"><div class="seg fdys" id="fdDY" role="group" aria-label="Year"></div><div class="seg" id="fdDV" role="group" aria-label="Show"><button type="button" data-dv="r">Places</button><button type="button" data-dv="d">Dishes</button></div><div class="seg" id="fdDS" role="group" aria-label="Sort"><button type="button" data-ds="n">Most ordered</button><button type="button" data-ds="p">Most spent</button><button type="button" data-ds="a">A to Z</button></div></div></div>
+<input type="file" id="fdFile" accept="image/jpeg,image/png,image/webp,image/gif,image/heic" hidden>
+<div class="fdrcb"><button type="button" id="fdRcB">Read past Grab receipts</button><span id="fdRcS"></span></div>
+<p class="lfmsg" id="fdDMsg" role="status"></p>
+<div class="lfsheet" id="fdPl" hidden><div class="fdplw" role="dialog" aria-modal="true" aria-labelledby="fdPlN">
+<div class="fdplh"><button type="button" class="pimg fdplp" id="fdPlP" aria-label="Add or change the place photo"></button><div><h3 id="fdPlN"></h3><p class="sub" id="fdPlS"></p></div><button type="button" class="fdx" id="fdPlX" aria-label="Close">×</button></div>
+<div class="seg" id="fdPlO" role="group" aria-label="Sort items"><button type="button" data-po="n">Most ordered</button><button type="button" data-po="s">Most spent</button><button type="button" data-po="a">A to Z</button><button type="button" data-po="p">Price change</button></div>
+<div id="fdPlI"></div></div></div>
+<div class="pg fdpg" id="fdD"></div>
+<button type="button" id="fdDMore" hidden>Show more</button>
+</div></section>
 <script>
 // Loader. The files below share variables, so they run together like the single page they came
 // from: first the app shell, then constants, config/, data/ and js/planner as ONE block, in this order,
@@ -479,7 +513,9 @@
   'js/planner/09-itemized-email-sinking.js',
   'js/planner/10-today.js',
   ['MV0','data/movies/watched.json'],['MVC0','data/movies/counter.json'],['POSTERS','data/movies/posters.json'],
-  'js/planner/11-life-movies.js'];
+  'js/planner/11-life-movies.js',
+  ['FDPICS','data/food/photos.json'],
+  'js/planner/12-life-food.js'];
  const get=p=>fetch(p,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(p+' '+r.status);return r.text()});
  // A data entry is [name, file] or [name, file, key, file, ...]: it becomes `const name=<file>;`,
  // with each extra file added under its key (TX = lookups plus TX.r rows).
