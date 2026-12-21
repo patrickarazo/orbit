@@ -551,17 +551,26 @@ function fdPlRender() {
       }
   // ┌─ Like-for-like prices ─────────────────────────────────────────────────────┐
   // │ Grab prices an item's paid choices (a sundae, a milk swap, extra sauce)    │
-  // │ into its line. So only orders with the fewest choices count; if those have │
-  // │ more than one choice each, only the most common exact set of choices       │
-  // │ counts (o.with). The rest are kept as o.extra and listed under the         │
-  // │ history.                                                                   │
+  // │ into its line. So only orders with the fewest choices count. With one      │
+  // │ choice (often the drink), only the most common size counts; with more,     │
+  // │ only the most common exact set of choices (o.with). The rest are kept as   │
+  // │ o.extra and listed under the history. Sizes in the item name (Iced Latte   │
+  // │ Large) are separate items already.                                         │
   // └────────────────────────────────────────────────────────────────────────────┘
   for (const o of Object.values(by)) {
     o.pts.sort((a, b) => a[0].localeCompare(b[0]));
     const mn = Math.min(...o.pts.map((x) => x[2]));
     let keep = o.pts.filter((x) => x[2] === mn);
     o.with = '';
-    if (mn > 1) {
+    if (mn === 1) {
+      const sz = (x) =>
+        ((x[3] || '').match(/\b(small|medium|large|tall|grande|venti|trenta|jumbo|xl|family|party|solo|\d+\s?ml|\d+\s?oz|\d+\s?-?\s?pcs?)\b/i) || [''])[0].toLowerCase();
+      const g = {};
+      for (const x of keep) (g[sz(x)] = g[sz(x)] || []).push(x);
+      const best = Object.values(g).sort((a, b) => b.length - a.length || b[b.length - 1][0].localeCompare(a[a.length - 1][0]))[0];
+      if (Object.keys(g).length > 1) o.with = sz(best[0]) ? 'size ' + sz(best[0]) : 'no size choice';
+      keep = best;
+    } else if (mn > 1) {
       const g = {};
       for (const x of keep) (g[x[3]] = g[x[3]] || []).push(x);
       const best = Object.values(g).sort((a, b) => b.length - a.length || b[b.length - 1][0].localeCompare(a[a.length - 1][0]))[0];
