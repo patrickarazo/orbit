@@ -350,13 +350,14 @@ async function fdEstimate(list) {
   renderFood();
 }
 // ┌─ Photos ─────────────────────────────────────────────────────────────────────┐
-// │ One photo per place and per dish, reused on every order. A meal shows the    │
-// │ photo of its first item that is yours, else the place's photo, else the      │
-// │ place's initials.                                                            │
+// │ One photo per place and per dish, reused on every order: yours (FOOD.pic),   │
+// │ else a bundled Grab menu photo (FDPICS, data/food/photos.json, files in      │
+// │ food-photos/). A meal shows the photo of its first item that is yours, else  │
+// │ the place's photo, else the place's initials.                                │
 // └──────────────────────────────────────────────────────────────────────────────┘
 const fdKeyR = (b) => 'r:' + norm(b),
   fdKeyD = (b, n) => 'd:' + norm(b) + '|' + norm(n),
-  fdPic = (k) => ((FOOD.pic || {})[k] || {}).url || '';
+  fdPic = (k) => ((FOOD.pic || {})[k] || {}).url || FDPICS[k] || '';
 const fdInit = (t) =>
   esc(
     String(t)
