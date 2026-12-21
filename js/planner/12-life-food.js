@@ -1,5 +1,5 @@
 // ╔═ 12 · Life: food ════════════════════════════════════════════════════════════╗
-// ║ View: Life > Food (#meals)                                                   ║
+// ║ View: Life > Food (#meals), Places and dishes (#dishes)                      ║
 // ║ Data: TX rows in Food & dining (2024 to the end of the history file), then   ║
 // ║ food items from LOG (the nightly email sync) after that, plus meals you log. ║
 // ╟──────────────────────────────────────────────────────────────────────────────╢
@@ -10,6 +10,7 @@
 // ║   est {mealId: {it: [{kcal, p}], why, of}}, Claude's rough guess per item;   ║
 // ║   "of" is the item list it was made for, so changed items are guessed again  ║
 // ║                                                                              ║
+// ║   pic {key: {id, url, kb}}, your photos: "r:" + place, "d:" + place|dish     ║
 // ║ Meal ids: "t" + TX row number, "s" + sync item id, "l" + time logged.        ║
 // ║ Meal slots m: b breakfast, l lunch, s snack, d dinner, n late night.         ║
 // ╟──────────────────────────────────────────────────────────────────────────────╢
@@ -19,7 +20,11 @@ let FOOD = { log: {}, fix: {}, est: {} },
   fdYr = null,
   fdN = 40,
   fdBusy = false,
-  fdTried = {};
+  fdTried = {},
+  fdDv = 'r',
+  fdDs = 'n',
+  fdDN = 60,
+  fdPicKey = null;
 const FD_SLOT = { b: 'Breakfast', l: 'Lunch', s: 'Snack', d: 'Dinner', n: 'Late night' };
 // ┌─ Store names and kinds of food ──────────────────────────────────────────────┐
 // │ fdBrand: "McDonald's - Marcos Highway (with McCafé)" -> "McDonald's".        │
@@ -52,7 +57,7 @@ const FD_KINDS = [
   ['Burgers and fast food', /mcdonald|mcdo|jollibee|burger|whopper|wendy|tropical hut|army navy|subway|fries/i],
 ];
 const fdKind = (e) => {
-  for (const [k, re] of FD_KINDS) if (re.test(e.m)) return k;
+  for (const [k, re] of FD_KINDS) if (re.test(e.brand)) return k;
   for (const [k, re] of FD_KINDS) if (e.what && re.test(e.what)) return k;
   return e.home ? 'Home cooking' : 'Other';
 };
@@ -218,6 +223,7 @@ function renderFood() {
     (v) => v + '×',
   );
   renderFdNutri(list);
+  renderDishes(list);
   // ┌─ Meals list, grouped by month ─────────────────────────────────────────────┐
   // └────────────────────────────────────────────────────────────────────────────┘
   let html = '',
@@ -237,13 +243,13 @@ function renderFood() {
     }
     const s = e.est;
     html +=
-      `<div class="lfr fdr" role="button" tabindex="0" data-fdm="${esc(e.id)}"><div class="lfdt"><b>${+e.d.slice(8)}</b><span>${wd(e.d)}</span></div><div><h4>${esc(e.brand)}</h4>` +
+      `<div class="lfr fdr" role="button" tabindex="0" data-fdm="${esc(e.id)}"><div class="lfdt"><b>${+e.d.slice(8)}</b><span>${wd(e.d)}</span></div><div class="fdrm">${fdThumb(e)}<div><h4>${esc(e.brand)}</h4>` +
       `<div class="lfmeta">${[e.slot ? FD_SLOT[e.slot] : '', t12(e.t), e.home ? 'Logged' : ''].filter(Boolean).map(esc).join(' · ')}</div>` +
       (e.items.length
         ? `<div class="lffood">${e.items.map((x) => (x.s === 1 ? esc(x.n) : x.s ? `${esc(x.n)} (half)` : `<span class="fdsh">${esc(x.n)}</span>`)).join(', ')}</div>`
         : '') +
       `<div class="lfc"><span>${esc(e.kind)}</span>${e.shared ? '<span>Shared</span>' : ''}${s ? `<span class="k" title="${esc(s.why || '')}">~${s.kcal} kcal · ${s.p} g protein${e.shared ? ' for you' : ''}</span>` : ''}</div>` +
-      `</div><div class="lfrt"><span class="am">${e.amt ? P(e.amt) : ''}</span></div></div>`;
+      `</div></div><div class="lfrt"><span class="am">${e.amt ? P(e.amt) : ''}</span></div></div>`;
   }
   box.innerHTML = html || '<p class="note">No meals in this period.</p>';
   $('fdMore').hidden = L1.length <= fdN;
@@ -311,6 +317,145 @@ async function fdEstimate(list) {
   fdBusy = false;
   renderFood();
 }
+// ┌─ Photos ─────────────────────────────────────────────────────────────────────┐
+// │ One photo per place and per dish, reused on every order. A meal shows the    │
+// │ photo of its first item that is yours, else the place's photo, else the      │
+// │ place's initials.                                                            │
+// └──────────────────────────────────────────────────────────────────────────────┘
+const fdKeyR = (b) => 'r:' + norm(b),
+  fdKeyD = (b, n) => 'd:' + norm(b) + '|' + norm(n),
+  fdPic = (k) => ((FOOD.pic || {})[k] || {}).url || '';
+const fdInit = (t) =>
+  esc(
+    String(t)
+      .replace(/[^A-Za-z0-9 ]/g, '')
+      .split(/\s+/)
+      .filter((w) => /^[A-Za-z]/.test(w) && !/^(pc|pcs|w)$/i.test(w))
+      .slice(0, 2)
+      .map((w) => w[0])
+      .join('')
+      .toUpperCase() || '?',
+  );
+function fdThumb(e) {
+  let u = '';
+  for (const x of e.items) if (!u && x.s > 0) u = fdPic(fdKeyD(e.brand, x.n));
+  u = u || fdPic(fdKeyR(e.brand));
+  return u
+    ? `<img class="fdth" src="${esc(u)}" alt="" loading="lazy" decoding="async">`
+    : `<span class="fdth">${fdInit(e.brand)}</span>`;
+}
+// ┌─ renderDishes(): Places and dishes (#dishes) ────────────────────────────────┐
+// │ Every place (all years) or every dish (receipts with items, logged meals),   │
+// │ sorted by times ordered or A to Z. Dishes you marked "Not mine" are left     │
+// │ out.                                                                         │
+// └──────────────────────────────────────────────────────────────────────────────┘
+function renderDishes(list) {
+  if (!$('fdD')) return;
+  const P = (v) => peso(Math.round(v)).replace(/\.00$/, ''),
+    by = {};
+  for (const e of list) {
+    if (fdDv === 'r') {
+      if (e.home) continue;
+      const k = fdKeyR(e.brand),
+        o = (by[k] = by[k] || { k, n: e.brand, c: 0, amt: 0, last: '', sub: e.kind });
+      o.c++;
+      o.amt += e.amt;
+      if (e.d > o.last) o.last = e.d;
+    } else
+      for (const x of e.items) {
+        if (!x.s) continue;
+        const k = fdKeyD(e.brand, x.n),
+          o = (by[k] = by[k] || { k, n: x.n, c: 0, amt: 0, last: '', sub: e.brand });
+        o.c++;
+        if (e.d > o.last) o.last = e.d;
+      }
+  }
+  const rows = Object.values(by).sort((a, b) =>
+    fdDs === 'a' ? a.n.localeCompare(b.n) : b.c - a.c || b.last.localeCompare(a.last),
+  );
+  const miss = rows.filter((o) => !fdPic(o.k)).length;
+  $('fdDV')
+    .querySelectorAll('button')
+    .forEach((b) => b.classList.toggle('on', b.dataset.dv === fdDv));
+  $('fdDS')
+    .querySelectorAll('button')
+    .forEach((b) => b.classList.toggle('on', b.dataset.ds === fdDs));
+  $('fdDN').textContent =
+    (fdDv === 'r'
+      ? `${rows.length} places you've ordered from since 2024.`
+      : `${rows.length} dishes from receipts since Dec 14, 2026 and meals you log. Older receipts only have the place.`) +
+    ` Add one photo each and it shows on every order. ${miss ? `${miss} still need one; start with the top few.` : 'All have photos.'}`;
+  $('fdD').innerHTML = rows
+    .slice(0, fdDN)
+    .map((o) => {
+      const u = fdPic(o.k);
+      return (
+        `<div class="pt"><button type="button" class="pimg" data-fdpic="${esc(o.k)}" aria-label="${u ? 'Change' : 'Add'} photo for ${esc(o.n)}">` +
+        (u ? `<img src="${esc(u)}" alt="" loading="lazy" decoding="async">` : `<span class="fdtile">${fdInit(o.n)}</span>`) +
+        `</button><span class="pn">${o.c}×</span><div class="ptm"><b title="${esc(o.n)}">${esc(o.n)}</b><small title="${esc(o.sub)}">${esc(o.sub)}</small><small>${o.amt ? P(o.amt) + ' · ' : ''}last ${dLbl(o.last)}${o.last.slice(0, 4) === String(new Date().getFullYear()) ? '' : ', ' + o.last.slice(0, 4)}</small></div>` +
+        `<div class="pact${u ? ' has' : ''}"><button type="button" data-fdpic="${esc(o.k)}">${u ? 'Change photo' : 'Add photo'}</button>${u ? `<button type="button" class="rm" data-fdprm="${esc(o.k)}">Remove</button>` : ''}</div></div>`
+      );
+    })
+    .join('');
+  $('fdDMore').hidden = rows.length <= fdDN;
+  $('fdDMore').textContent = `Show more (${rows.length - fdDN} left)`;
+}
+$('fdDV').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-dv]');
+  if (!b) return;
+  fdDv = b.dataset.dv;
+  fdDN = 60;
+  renderFood();
+});
+$('fdDS').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-ds]');
+  if (!b) return;
+  fdDs = b.dataset.ds;
+  renderFood();
+});
+$('fdDMore').addEventListener('click', () => {
+  fdDN += 120;
+  renderFood();
+});
+$('fdD').addEventListener('click', (e) => {
+  let b;
+  if ((b = e.target.closest('[data-fdprm]'))) {
+    const pic = { ...(FOOD.pic || {}) },
+      old = pic[b.dataset.fdprm];
+    delete pic[b.dataset.fdprm];
+    FOOD = { ...FOOD, pic };
+    saveFood();
+    renderFood();
+    if (old && old.id && ASSETS) ASSETS.delete(old.id).catch(() => {});
+  } else if ((b = e.target.closest('[data-fdpic]'))) {
+    if (!ASSETS) return ($('fdDMsg').textContent = 'Adding a photo works when Orbit is open on claude.ai.');
+    fdPicKey = b.dataset.fdpic;
+    $('fdFile').value = '';
+    $('fdFile').click();
+  }
+});
+$('fdFile').addEventListener('change', async (ev) => {
+  const f = ev.target.files && ev.target.files[0],
+    k = fdPicKey;
+  fdPicKey = null;
+  if (!f || !k || !ASSETS) return;
+  $('fdDMsg').textContent = 'Adding the photo…';
+  try {
+    const blob = await shrink(f, 400, 400),
+      a = await ASSETS.upload(blob),
+      old = (FOOD.pic || {})[k];
+    FOOD = {
+      ...FOOD,
+      pic: { ...(FOOD.pic || {}), [k]: { id: a.id, url: a.url, kb: Math.round((a.sizeBytes || blob.size) / 1024) } },
+    };
+    saveFood();
+    renderFood();
+    if (old && old.id && old.id !== a.id) ASSETS.delete(old.id).catch(() => {});
+    $('fdDMsg').textContent = '';
+  } catch (e) {
+    $('fdDMsg').textContent = "Couldn't add that picture. Try a JPEG or PNG.";
+  }
+});
 function saveFood() {
   if (dbRef)
     dbRef

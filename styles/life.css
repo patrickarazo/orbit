@@ -116,3 +116,16 @@
 .fdsh{color:var(--mute);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--mute) 45%,transparent)}
 #fdSh form{max-height:calc(100vh - 32px);overflow:auto;width:min(520px,100%)}
 @media(max-width:640px){.fdit{grid-template-columns:minmax(0,1fr) 28px}.fdit .seg{grid-column:1;grid-row:2}.fdit .fdx{grid-column:2;grid-row:1}}
+.fdr{padding:14px 12px;margin:0 -12px}
+@media(hover:hover){.fdr:hover .lfc span:not(.k){background:var(--card)}}
+.fdrm{display:grid;grid-template-columns:48px minmax(0,1fr);gap:14px;align-items:start}
+.fdth{display:grid;place-items:center;width:48px;height:48px;border-radius:10px;object-fit:cover;background:var(--fill);color:var(--mute);font-size:14px;font-weight:600;letter-spacing:.02em}
+.fdpg{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));margin-top:22px}
+.fdpg .pimg{aspect-ratio:1}
+.fdtile{display:grid;place-items:center;width:100%;height:100%;font-size:30px;font-weight:600;color:var(--mute);letter-spacing:.02em}
+.fdpg .ptm small+small{margin-top:0}
+#fdDMore{margin-top:20px;width:100%}
+#fdDMsg:empty{display:none}
+@media(max-width:640px){.fdrm{grid-template-columns:40px minmax(0,1fr);gap:12px}.fdth{width:40px;height:40px;font-size:12.5px}.fdpg{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}}
+.fdpg .ptm small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lfhd .lfsw #fdDS button{width:auto;padding:0 14px}
