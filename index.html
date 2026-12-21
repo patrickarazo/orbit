@@ -473,7 +473,12 @@
 <section class="band" id="dishes"><div class="wrap">
 <div class="lfhd"><div><h1 style="margin-bottom:4px">Places and dishes</h1><p class="note" style="margin:0" id="fdDN"></p></div><div class="lfsw"><div class="seg fdys" id="fdDY" role="group" aria-label="Year"></div><div class="seg" id="fdDV" role="group" aria-label="Show"><button type="button" data-dv="r">Places</button><button type="button" data-dv="d">Dishes</button></div><div class="seg" id="fdDS" role="group" aria-label="Sort"><button type="button" data-ds="n">Most ordered</button><button type="button" data-ds="a">A to Z</button></div></div></div>
 <input type="file" id="fdFile" accept="image/jpeg,image/png,image/webp,image/gif,image/heic" hidden>
+<div class="fdrcb"><button type="button" id="fdRcB">Read past Grab receipts</button><span id="fdRcS"></span></div>
 <p class="lfmsg" id="fdDMsg" role="status"></p>
+<div class="lfsheet" id="fdPl" hidden><div class="fdplw" role="dialog" aria-modal="true" aria-labelledby="fdPlN">
+<div class="fdplh"><button type="button" class="pimg fdplp" id="fdPlP" aria-label="Add or change the place photo"></button><div><h3 id="fdPlN"></h3><p class="sub" id="fdPlS"></p></div><button type="button" class="fdx" id="fdPlX" aria-label="Close">×</button></div>
+<div class="seg" id="fdPlO" role="group" aria-label="Sort items"><button type="button" data-po="n">Most ordered</button><button type="button" data-po="a">A to Z</button><button type="button" data-po="p">Price change</button></div>
+<div id="fdPlI"></div></div></div>
 <div class="pg fdpg" id="fdD"></div>
 <button type="button" id="fdDMore" hidden>Show more</button>
 </div></section>

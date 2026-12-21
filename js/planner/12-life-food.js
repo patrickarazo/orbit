@@ -11,12 +11,19 @@
 // ║   "of" is the item list it was made for, so changed items are guessed again  ║
 // ║                                                                              ║
 // ║   pic {key: {id, url, kb}}, your photos: "r:" + place, "d:" + place|dish     ║
+// ║ RC is the database doc plan/foodrc: r {gmailId: {d, t, pl, tot, it}}, Grab   ║
+// ║ food receipts read from Gmail; it = [[qty, name, line amount, options]].     ║
+// ║ A receipt joins the meal with its Gmail id, else the same total within a     ║
+// ║ day; it gives the meal its items and prices.                                 ║
 // ║ Meal ids: "t" + TX row number, "s" + sync item id, "l" + time logged.        ║
 // ║ Meal slots m: b breakfast, l lunch, s snack, d dinner, n late night.         ║
 // ╟──────────────────────────────────────────────────────────────────────────────╢
 // ║ The last two } lines close the blocks opened in 10 and 09.                   ║
 // ╚══════════════════════════════════════════════════════════════════════════════╝
 let FOOD = { log: {}, fix: {}, est: {} },
+  RC = { r: {} },
+  fdPlK = null,
+  fdPo = 'n',
   fdYr = null,
   fdN = 40,
   fdBusy = false,
@@ -111,6 +118,27 @@ function fdMeals() {
   }
   for (const [id, l] of Object.entries(FOOD.log || {}))
     out.push({ id, d: l.d, t: '', m: l.where || 'Home', amt: 0, what: l.what, items: l.items, slot: l.m, home: true });
+  // ┌─ Join Grab receipts (RC) to meals ─────────────────────────────────────────┐
+  // └────────────────────────────────────────────────────────────────────────────┘
+  const byD = {},
+    used = new Set(),
+    rcs = RC.r || {};
+  for (const [id, r] of Object.entries(rcs)) (byD[r.d] = byD[r.d] || []).push([id, r]);
+  const near = (d, n) => dk(new Date(new Date(d + 'T12:00').getTime() + n * 864e5));
+  for (const e of out) {
+    if (e.home) continue;
+    let hit = e.id[0] === 's' && rcs[e.id.slice(1)] ? [e.id.slice(1), rcs[e.id.slice(1)]] : null;
+    if (!hit)
+      for (const d of [e.d, near(e.d, -1), near(e.d, 1)]) {
+        hit = (byD[d] || []).find(([id, r]) => !used.has(id) && Math.abs(r.tot - e.amt) < 1.01);
+        if (hit) break;
+      }
+    if (!hit) continue;
+    used.add(hit[0]);
+    e.rc = hit[1];
+    if (!e.t && hit[1].t) e.t = hit[1].t;
+    if (Array.isArray(hit[1].it) && hit[1].it.length) e.items = hit[1].it.map((x) => ({ n: x[1], s: 1 }));
+  }
   for (const e of out) {
     const f = (FOOD.fix || {})[e.id];
     if (f) {
@@ -119,6 +147,9 @@ function fdMeals() {
       if (f.m) e.slot = f.m;
     }
     if (!Array.isArray(e.items)) e.items = fdSplit(e.what);
+    const px = {};
+    if (e.rc) for (const [q, n, a] of e.rc.it || []) px[norm(n)] = { q: +q || 1, p: (+a || 0) / (+q || 1) };
+    e.items = e.items.map((x) => ({ ...x, ...(px[norm(x.n)] || {}) }));
     e.what = e.items.map((x) => x.n).join(', ');
     e.shared = e.items.some((x) => x.s < 1);
     if (!e.slot) e.slot = fdSlot(e.t);
@@ -351,6 +382,7 @@ function fdThumb(e) {
 // │ out.                                                                         │
 // └──────────────────────────────────────────────────────────────────────────────┘
 function renderDishes(list) {
+  if (!list) return;
   if (!$('fdD')) return;
   const P = (v) => peso(Math.round(v)).replace(/\.00$/, ''),
     by = {};
@@ -359,7 +391,7 @@ function renderDishes(list) {
     if (fdDv === 'r') {
       if (e.home) continue;
       const k = fdKeyR(e.brand),
-        o = (by[k] = by[k] || { k, n: e.brand, c: 0, amt: 0, last: '', sub: e.kind });
+        o = (by[k] = by[k] || { k, n: e.brand, c: 0, amt: 0, last: '', sub: e.kind, pl: e.brand });
       o.c++;
       o.amt += e.amt;
       if (e.d > o.last) o.last = e.d;
@@ -367,8 +399,12 @@ function renderDishes(list) {
       for (const x of e.items) {
         if (!x.s) continue;
         const k = fdKeyD(e.brand, x.n),
-          o = (by[k] = by[k] || { k, n: x.n, c: 0, amt: 0, last: '', sub: e.brand });
-        o.c++;
+          o = (by[k] = by[k] || { k, n: x.n, c: 0, amt: 0, last: '', sub: e.brand, pl: e.brand });
+        o.c += x.q || 1;
+        if (x.p && e.d >= (o.pd || '')) {
+          o.pd = e.d;
+          o.p = x.p;
+        }
         if (e.d > o.last) o.last = e.d;
       }
   }
@@ -392,9 +428,9 @@ function renderDishes(list) {
     .map((o) => {
       const u = fdPic(o.k);
       return (
-        `<div class="pt"><button type="button" class="pimg" data-fdpic="${esc(o.k)}" aria-label="${u ? 'Change' : 'Add'} photo for ${esc(o.n)}">` +
+        `<div class="pt"><button type="button" class="pimg" data-fdpl="${esc(o.pl)}" aria-label="Open ${esc(o.pl)}">` +
         (u ? `<img src="${esc(u)}" alt="" loading="lazy" decoding="async">` : `<span class="fdtile">${fdInit(o.n)}</span>`) +
-        `</button><span class="pn">${o.c}×</span><div class="ptm"><b title="${esc(o.n)}">${esc(o.n)}</b><small title="${esc(o.sub)}">${esc(o.sub)}</small><small>${o.amt ? P(o.amt) + ' · ' : ''}last ${dLbl(o.last)}${o.last.slice(0, 4) === String(new Date().getFullYear()) ? '' : ', ' + o.last.slice(0, 4)}</small></div>` +
+        `</button><span class="pn">${o.c}×</span><div class="ptm"><b title="${esc(o.n)}">${esc(o.n)}</b><small title="${esc(o.sub)}">${esc(o.sub)}</small><small>${o.amt ? P(o.amt) + ' · ' : o.p ? P(o.p) + ' · ' : ''}last ${dLbl(o.last)}${o.last.slice(0, 4) === String(new Date().getFullYear()) ? '' : ', ' + o.last.slice(0, 4)}</small></div>` +
         `<div class="pact${u ? ' has' : ''}"><button type="button" data-fdpic="${esc(o.k)}">${u ? 'Change photo' : 'Add photo'}</button>${u ? `<button type="button" class="rm" data-fdprm="${esc(o.k)}">Remove</button>` : ''}</div></div>`
       );
     })
@@ -421,6 +457,7 @@ $('fdDMore').addEventListener('click', () => {
 });
 $('fdD').addEventListener('click', (e) => {
   let b;
+  if ((b = e.target.closest('[data-fdpl]'))) return fdPlOpen(b.dataset.fdpl);
   if ((b = e.target.closest('[data-fdprm]'))) {
     const pic = { ...(FOOD.pic || {}) },
       old = pic[b.dataset.fdprm];
@@ -454,10 +491,211 @@ $('fdFile').addEventListener('change', async (ev) => {
     renderFood();
     if (old && old.id && old.id !== a.id) ASSETS.delete(old.id).catch(() => {});
     $('fdDMsg').textContent = '';
+    if (!$('fdPl').hidden) fdPlRender();
   } catch (e) {
     $('fdDMsg').textContent = "Couldn't add that picture. Try a JPEG or PNG.";
   }
 });
+// ┌─ Place page (#fdPl) ─────────────────────────────────────────────────────────┐
+// │ Opens from a place or dish card: the place photo, totals, and every item     │
+// │ ordered there with times ordered, latest unit price, the change since the    │
+// │ first price on record and a small price line. Prices need receipts (RC).     │
+// └──────────────────────────────────────────────────────────────────────────────┘
+function fdPlOpen(pl) {
+  fdPlK = pl;
+  fdPlRender();
+  $('fdPl').hidden = false;
+}
+const fdSpark = (pts) => {
+  if (pts.length < 2) return '';
+  const v = pts.map((x) => x[1]),
+    mn = Math.min(...v),
+    mx = Math.max(...v),
+    W = 72,
+    H = 22;
+  const xy = pts
+    .map((x, i) => `${((i / (pts.length - 1)) * W).toFixed(1)},${(H - 2 - (mx > mn ? ((x[1] - mn) / (mx - mn)) * (H - 4) : (H - 4) / 2)).toFixed(1)}`)
+    .join(' ');
+  return `<svg class="fdsp" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><polyline points="${xy}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+};
+function fdPlRender() {
+  const pl = fdPlK,
+    P = (v) => peso(Math.round(v)).replace(/\.00$/, ''),
+    ms = ((fdLast && fdLast.list) || []).filter((e) => !e.home && e.brand === pl).sort((a, b) => a.d.localeCompare(b.d));
+  if (!ms.length) return;
+  const u = fdPic(fdKeyR(pl));
+  $('fdPlP').innerHTML = u ? `<img src="${esc(u)}" alt="">` : `<span class="fdtile">${fdInit(pl)}</span>`;
+  $('fdPlN').textContent = pl;
+  const spent = ms.reduce((t, e) => t + e.amt, 0),
+    withRc = ms.filter((e) => e.rc).length;
+  $('fdPlS').textContent = `${ms[0].kind} · ${ms.length} order${ms.length > 1 ? 's' : ''}, ${P(spent)} · first ${dLbl(ms[0].d)}, ${ms[0].d.slice(0, 4)}, last ${dLbl(ms[ms.length - 1].d)}, ${ms[ms.length - 1].d.slice(0, 4)}${withRc < ms.length ? ` · ${ms.length - withRc} order${ms.length - withRc > 1 ? 's' : ''} without a receipt` : ''}`;
+  const by = {};
+  for (const e of ms)
+    for (const x of e.items) {
+      const k = norm(x.n),
+        o = (by[k] = by[k] || { n: x.n, c: 0, last: '', pts: [] });
+      o.c += x.q || 1;
+      o.last = e.d;
+      o.n = x.n;
+    }
+  for (const r of Object.values(RC.r || {}))
+    if (fdBrand(r.pl) === pl)
+      for (const [q, n, a] of r.it || []) {
+        const k = norm(n),
+          o = (by[k] = by[k] || { n, c: 0, last: r.d, pts: [] });
+        if (+a > 0) o.pts.push([r.d, +a / (+q || 1)]);
+      }
+  for (const o of Object.values(by)) o.pts.sort((a, b) => a[0].localeCompare(b[0]));
+  const rows = Object.values(by).map((o) => {
+    const f = o.pts[0],
+      l = o.pts[o.pts.length - 1];
+    o.p = l ? l[1] : 0;
+    o.ch = f && l ? l[1] - f[1] : 0;
+    o.pc = f && f[1] ? o.ch / f[1] : 0;
+    o.since = f ? f[0] : '';
+    return o;
+  });
+  rows.sort((a, b) =>
+    fdPo === 'a' ? a.n.localeCompare(b.n) : fdPo === 'p' ? Math.abs(b.pc) - Math.abs(a.pc) || b.c - a.c : b.c - a.c || a.n.localeCompare(b.n),
+  );
+  $('fdPlO')
+    .querySelectorAll('button')
+    .forEach((b) => b.classList.toggle('on', b.dataset.po === fdPo));
+  $('fdPlI').innerHTML =
+    rows
+      .map((o) => {
+        const k = fdKeyD(pl, o.n),
+          du = fdPic(k),
+          ch = Math.round(o.ch);
+        return (
+          `<div class="fdpi"><button type="button" class="fdth" data-fdpic="${esc(k)}" aria-label="${du ? 'Change' : 'Add'} photo for ${esc(o.n)}">${du ? `<img src="${esc(du)}" alt="">` : '+'}</button>` +
+          `<div><b>${esc(o.n)}</b><small>${o.c ? o.c + '× · ' : ''}last ${dLbl(o.last)}, ${o.last.slice(0, 4)}</small></div>` +
+          `<div class="fdpp">${o.p ? `<b>${P(o.p)}</b>${o.pts.length > 1 ? `<small class="${ch > 0 ? 'up' : ch < 0 ? 'dn' : ''}">${ch ? (ch > 0 ? '+' : '−') + P(Math.abs(ch)) + ` (${Math.round(Math.abs(o.pc) * 100)}%)` : 'No change'} since ${MN[+o.since.slice(5, 7) - 1]} ${o.since.slice(0, 4)}</small>` : '<small>One price so far</small>'}` : '<small>No price yet</small>'}</div>` +
+          `<div class="fdspw">${fdSpark(o.pts)}</div></div>`
+        );
+      })
+      .join('') ||
+    `<p class="note">No items yet. Use Read past Grab receipts to fill in what you ordered here.</p>`;
+}
+$('fdPlX').addEventListener('click', () => ($('fdPl').hidden = true));
+$('fdPl').addEventListener('click', (e) => {
+  if (e.target.id === 'fdPl') return ($('fdPl').hidden = true);
+  const o = e.target.closest('[data-po]');
+  if (o) {
+    fdPo = o.dataset.po;
+    return fdPlRender();
+  }
+  const b = e.target.closest('[data-fdpic]') || (e.target.closest('#fdPlP') && { dataset: { fdpic: fdKeyR(fdPlK) } });
+  if (!b) return;
+  if (!ASSETS) return;
+  fdPicKey = b.dataset.fdpic;
+  $('fdFile').value = '';
+  $('fdFile').click();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !$('fdPl').hidden) $('fdPl').hidden = true;
+});
+// ┌─ Read past Grab receipts ────────────────────────────────────────────────────┐
+// │ Through window.claude.use("mcp") and the Gmail connector (call() from 09):   │
+// │ pages through every GrabFood e-receipt, reads the ones not in RC yet, and    │
+// │ saves every 20. No Claude usage: it is plain Gmail reading. Safe to stop     │
+// │ and run again; it picks up where it left off.                                │
+// └──────────────────────────────────────────────────────────────────────────────┘
+let fdRcBusy = false;
+const FD_MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+function fdParseRc(m) {
+  const body = String(m.plaintextBody || '');
+  if (!/Vehicle type:\s*GrabFood/i.test(body)) return null;
+  const it = [];
+  let cur = null;
+  for (const line of body.split('\n')) {
+    const c = line
+      .split('|')
+      .map((x) => x.trim())
+      .filter(Boolean);
+    if (!c.length) continue;
+    if (/^Subtotal$/i.test(c[0])) break;
+    const q = c[0].match(/^(\d+)x\s+(.+)$/);
+    if (q && c[1] && /₱/.test(c[1])) {
+      cur = [+q[1], q[2].slice(0, 80), num(c[1].replace(/[^\d.,]/g, '')), ''];
+      it.push(cur);
+    } else if (cur && c.length === 1 && !/₱|Description|Payment|TOTAL/i.test(c[0]))
+      cur[3] = (cur[3] ? cur[3] + ', ' : '') + c[0].slice(0, 40);
+  }
+  const tot = body.match(/TOTAL \(INCL\. TAX\)\s*\|\s*₱\s*([\d,]+(?:\.\d{1,2})?)/i),
+    pl = body.match(/Pick up location:\s*([^|\n]+?)\s*\|/i),
+    pt = body.match(/Pick-up time:\s*(\d\d?) (\w{3}) (\d\d) (\d\d:\d\d)/i);
+  if (!tot) return null;
+  let d = m.internalDate ? mDate(+m.internalDate) : '',
+    t = m.internalDate ? mTime(+m.internalDate) : '';
+  if (pt && FD_MON[pt[2].toLowerCase()]) {
+    d = '20' + pt[3] + '-' + String(FD_MON[pt[2].toLowerCase()]).padStart(2, '0') + '-' + pt[1].padStart(2, '0');
+    t = pt[4];
+  }
+  return { d, t, pl: pl ? pl[1].slice(0, 80) : '', tot: num(tot[1]), it: it.slice(0, 30) };
+}
+async function fdReadReceipts() {
+  if (fdRcBusy) return;
+  const S = $('fdRcS');
+  if (!MC) {
+    try {
+      MC = await window.claude?.use?.('mcp');
+    } catch (e) {
+      MC = null;
+    }
+  }
+  if (!MC || !dbRef) return (S.textContent = 'This works when Orbit is open on claude.ai with your personal Gmail connected.');
+  fdRcBusy = true;
+  $('fdRcB').disabled = true;
+  const r = { ...(RC.r || {}) },
+    skip = { ...(RC.skip || {}) };
+  let n = 0,
+    tok = '',
+    pages = 0;
+  const save = () =>
+    dbRef
+      .doc('plan/foodrc')
+      .set(JSON.parse(JSON.stringify({ r, skip, at: new Date().toISOString() })))
+      .catch(() => {});
+  try {
+    do {
+      const res = await call('search_threads', {
+        query: 'from:no-reply@grab.com subject:E-Receipt "enjoyed your food"',
+        pageSize: 50,
+        view: 'THREAD_VIEW_MINIMAL',
+        ...(tok ? { pageToken: tok } : {}),
+      });
+      tok = res.nextPageToken || '';
+      pages++;
+      const ids = [];
+      for (const th of res.threads || [])
+        for (const m of th.messages || [])
+          if (m && m.id && !r[m.id] && !skip[m.id] && /enjoyed your food/i.test(m.snippet || '')) ids.push(m.id);
+      for (let i = 0; i < ids.length; i += 4) {
+        const got = await Promise.all(
+          ids.slice(i, i + 4).map((id) => call('get_message', { messageId: id, messageFormat: 'PLAIN_TEXT' }).catch(() => null)),
+        );
+        got.forEach((m, j) => {
+          const id = ids[i + j],
+            x = m && fdParseRc(m);
+          if (x) r[id] = x;
+          else if (m) skip[id] = 1;
+          n++;
+        });
+        S.textContent = `Reading receipts… ${n} new, ${Object.keys(r).length} in all.`;
+        if (n % 20 < 4) await save();
+      }
+    } while (tok && pages < 60);
+    await save();
+    S.textContent = `Done. ${Object.keys(r).length} receipts read${n ? `, ${n} new` : ''}.`;
+  } catch (e) {
+    await save();
+    S.textContent = `Stopped after ${n} receipts. Run it again to continue.`;
+  }
+  fdRcBusy = false;
+  $('fdRcB').disabled = false;
+}
+$('fdRcB').addEventListener('click', fdReadReceipts);
 function saveFood() {
   if (dbRef)
     dbRef
@@ -609,6 +847,20 @@ addEventListener('appview', (e) => {
   const iv = setInterval(() => {
     if (dbRef) {
       clearInterval(iv);
+      dbRef.doc('plan/foodrc').onSnapshot(
+        (sn) => {
+          if (sn.metadata && sn.metadata.fromCache && !sn.exists) return;
+          RC = sn.exists ? JSON.parse(JSON.stringify(sn.data())) : { r: {} };
+          if (!RC.r) RC.r = {};
+          const n = Object.keys(RC.r).length;
+          if (!fdRcBusy) $('fdRcS').textContent = n ? `${n} receipts read. Run again to add new ones.` : '';
+          try {
+            renderFood();
+            if (!$('fdPl').hidden) fdPlRender();
+          } catch (e) {}
+        },
+        () => {},
+      );
       dbRef.doc('plan/food').onSnapshot(
         (sn) => {
           if (sn.metadata && sn.metadata.fromCache && !sn.exists) return;
