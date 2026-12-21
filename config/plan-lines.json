@@ -17,7 +17,6 @@
   {"id":"elec","g":"bills","n":"Electricity (Meralco)","p":5000,"o":4551,"t":"Three meters (Room B, Ground Floor, 2A), from the My Meralco portal. Dec 2025 to Nov 2026 averaged ₱4,551; April to June ₱5,775, May peak ₱6,683. Planned near the peak."},
   {"id":"water","g":"bills","n":"Water (Manila Water)","p":1100,"o":749,"a":1,"t":"Three accounts; 7 of 11 months in email, about ₱1,180 a month."},
   {"id":"mob","g":"bills","n":"Mobile (Smart)","p":899,"o":82,"a":1,"t":"Seen once (Nov 2026). Treated as a monthly postpaid plan."},
-  {"id":"life","g":"bills","n":"Life plan (St. Peter)","p":2155,"o":2351,"t":"₱2,155 an installment, paid monthly in 2026."},
   {"id":"subs","g":"subs","n":"Twitch and GrabUnlimited","p":560,"o":516,"t":"Twitch ₱510 a month plus GrabUnlimited ₱576 a year."},
   {"id":"dine","g":"day","n":"Dining out and other delivery","p":2000,"o":4056,"t":"2026 average now includes card charges from your bank statements with no receipt, including ₱9,062 of Grab."},
   {"id":"groc","g":"day","n":"Groceries","p":600,"o":567,"a":1,"t":"Likely understated: most grocery trips leave no emailed receipt."},

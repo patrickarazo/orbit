@@ -85,7 +85,7 @@ function instMonths() {
   try {
     const o = OPTS.find((x) => x.id === E.opt) || OPTS[0],
       p = plan(o);
-    return p.mini.slice(0, 12).map((v, i) => v + p.mb[i]);
+    return p.sum.slice(0, 12);
   } catch (e) {
     return Array(12).fill(0);
   }
@@ -220,7 +220,7 @@ function renderPyf(tot0) {
   if (gap < 0) {
     const flex = L.filter(
       (l) =>
-        !['loan', 'net', 'elec', 'water', 'life', 'mob'].includes(l.id) &&
+        !['loan', 'net', 'elec', 'water', 'mob'].includes(l.id) &&
         (typeof cutOn !== 'function' || cutOn(l.id)),
     )
       .sort((a, b) => S[b.id] - S[a.id])

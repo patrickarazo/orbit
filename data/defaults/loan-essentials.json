@@ -1,10 +1,14 @@
 {
  "E0": {
-  "ess": {"loan":true,"net":true,"elec":true,"water":true,"mob":true,"life":true,"groc":true,"health":true},
+  "ess": {"loan":true,"net":true,"elec":true,"water":true,"mob":true,"groc":true,"health":true},
   "rcbc": 300000,
   "td": 50000,
   "own": 0,
   "lump": 0,
-  "extra": 0
+  "extra": 0,
+  "lp": [
+   {"id":"gregory","n":"St. Gregory","who":"Mary Vannesse","no":"L22196704G","amt":900,"left":10,"day":3},
+   {"id":"james","n":"St. James","who":"John Patrick","no":"C22237845A","amt":1255,"left":10,"day":3}
+  ]
  }
 }

@@ -41,7 +41,7 @@ config/                    settings: reference values that rarely change (see "T
 data/
   defaults/                starting values; your edits save to the database, not here
     income.json            I0 income
-    loan-essentials.json   E0 loan, essentials and payday settings
+    loan-essentials.json   E0 loan, essentials and payday settings, and the St. Peter life plans (E0.lp)
     subscriptions.json     SUBS0 subscriptions list
   grab-2026-by-month.json  HF, HC: 2026 GrabFood and GrabCar per month
   transactions/

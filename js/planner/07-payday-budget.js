@@ -38,7 +38,7 @@ cutInit();
 const cutRows = () => {
   const o = OPTS.find((x) => x.id === E.opt) || OPTS[0],
     p = plan(o),
-    jan = p.mini[0] + p.mb[0];
+    jan = p.sum[0];
   const r = L.map((l) => ({
     id: l.id,
     n: l.id === 'loan' && E.extra ? l.n + ` (+${peso(E.extra)} extra)` : l.n,
@@ -237,8 +237,8 @@ const ckPl = (P, k) => {
   try {
     const o = OPTS.find((z) => z.id === E.opt) || OPTS[0],
       p = plan(o),
-      dec = (p.mini[11] || 0) + (p.mb[11] || 0),
-      now = E.miniLeft > 0 ? +E.mini || 0 : 0,
+      dec = p.sum[11] || 0,
+      now = instNow(),
       w = cutWhen('inst'),
       sh = fundMode() !== 'off' ? 0.5 : w === 's' ? 0.5 : (w === 'a') === (c.h === 0) ? 1 : 0,
       dd = (now - dec) * sh;
@@ -613,6 +613,15 @@ function renderFund() {
           0,
           'i',
         ]);
+      for (const x of E.lp)
+        if (x.left > 0)
+          inn.push([
+            `${x.n} life plan, ${x.who}`,
+            `${peso(x.amt)} a month, ${x.left} payments left, last one ${mlab(x.left - 1)}`,
+            x.amt,
+            0,
+            'i',
+          ]);
       mt += r.v;
       continue;
     }
@@ -704,13 +713,14 @@ function blItems(y, m) {
         ix = (y - 2027) * 12 + m,
         mi = ix < 0 ? (E.miniLeft > 0 ? E.mini : 0) : pp.mini[ix] || 0,
         mb = ix < 0 ? 0 : pp.mb[ix] || 0,
+        lps = E.lp.filter((x) => (ix < 0 ? x.left > 0 : ix < x.left)),
         parts = w === 's' ? ['a', 'b'] : [w];
-      if (!mi && !mb) continue;
+      if (!mi && !mb && !lps.length) continue;
       it.push({
         grp: true,
         n: 'Installments',
-        d: 'inside the card bills, paid from the set-aside fund',
-        v: mi + mb,
+        d: 'paid from the set-aside fund; Mac ones are inside the card bills',
+        v: mi + mb + lps.reduce((t, x) => t + x.amt, 0),
         parts: [],
       });
       if (mi) it.push({ sub: true, id: 'inst-mini', n: 'Mac mini, RCBC', v: mi, parts });
@@ -721,6 +731,15 @@ function blItems(y, m) {
           n: o.n.replace(/, \d+ months$/, '') + ' MacBook Air',
           v: mb,
           parts,
+        });
+      for (const x of lps)
+        it.push({
+          sub: true,
+          id: 'inst-lp-' + x.id,
+          n: `${x.n} life plan, ${x.who}`,
+          d: `St. Peter ${x.no} · covers the ${MN[(m + 1) % 12]} ${x.day} due date`,
+          v: x.amt,
+          parts: [''],
         });
       continue;
     }
@@ -904,7 +923,7 @@ function instNote(x) {
     if (!P || P.i === 0) return '';
     const o = OPTS.find((z) => z.id === E.opt) || OPTS[0],
       p = plan(o),
-      v = (i) => (p.mini[i] || 0) + (p.mb[i] || 0),
+      v = (i) => p.sum[i] || 0,
       d = v(P.i) - v(P.i - 1);
     if (Math.abs(d) < 1) return '';
     return `<span class="wkinst ${d < 0 ? 'up' : 'dn'}">${d < 0 ? `${peso(-d)} a month freed up: an installment ended last month` : `${peso(d)} a month more in installments from this month`}</span>`;
