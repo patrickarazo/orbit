@@ -4,10 +4,11 @@
 // ║ food items from LOG (the nightly email sync) after that, plus meals you log. ║
 // ╟──────────────────────────────────────────────────────────────────────────────╢
 // ║ FOOD is the database doc plan/food:                                          ║
-// ║   log {id: {d, m, what, where}}, meals you logged (id starts with "l")       ║
-// ║   fix {mealId: {what, m}}, dishes and meal you set on a receipt meal         ║
-// ║   est {mealId: {kcal, p, c, f, why, of}}, Claude's rough nutrition guess;    ║
-// ║   "of" is the dish text it was made for, so a changed dish is guessed again  ║
+// ║   log {id: {d, m, items, where}}, meals you logged (id starts with "l")      ║
+// ║   fix {mealId: {items, m}}, items and meal you set on a receipt meal         ║
+// ║   items [{n name, s share}]: s 1 mine, 0.5 half, 0 not mine (shared orders)  ║
+// ║   est {mealId: {it: [{kcal, p}], why, of}}, Claude's rough guess per item;   ║
+// ║   "of" is the item list it was made for, so changed items are guessed again  ║
 // ║                                                                              ║
 // ║ Meal ids: "t" + TX row number, "s" + sync item id, "l" + time logged.        ║
 // ║ Meal slots m: b breakfast, l lunch, s snack, d dinner, n late night.         ║
@@ -65,6 +66,13 @@ const fdSlot = (t) => {
 // │ purchase is never counted twice. Tips are added to the total, not counted    │
 // │ as meals. Your fixes and logged meals are applied last.                      │
 // └──────────────────────────────────────────────────────────────────────────────┘
+const fdSplit = (w) =>
+  String(w || '')
+    .split(/,\s*(?=[^\s])/)
+    .map((n) => n.trim())
+    .filter(Boolean)
+    .map((n) => ({ n, s: 1 }));
+const fdOf = (items) => items.map((x) => x.n).join('|');
 function fdMeals() {
   const fi = TX.c.indexOf('Food & dining'),
     tip = TX.t.indexOf('Tip'),
@@ -96,18 +104,25 @@ function fdMeals() {
     }
   }
   for (const [id, l] of Object.entries(FOOD.log || {}))
-    out.push({ id, d: l.d, t: '', m: l.where || 'Home', amt: 0, what: l.what, slot: l.m, home: true });
+    out.push({ id, d: l.d, t: '', m: l.where || 'Home', amt: 0, what: l.what, items: l.items, slot: l.m, home: true });
   for (const e of out) {
     const f = (FOOD.fix || {})[e.id];
     if (f) {
-      if (f.what) e.what = f.what;
+      if (f.items) e.items = f.items;
+      else if (f.what) e.what = f.what;
       if (f.m) e.slot = f.m;
     }
+    if (!Array.isArray(e.items)) e.items = fdSplit(e.what);
+    e.what = e.items.map((x) => x.n).join(', ');
+    e.shared = e.items.some((x) => x.s < 1);
     if (!e.slot) e.slot = fdSlot(e.t);
     e.brand = e.home ? e.m : fdBrand(e.m);
     e.kind = fdKind(e);
     const s = (FOOD.est || {})[e.id];
-    if (s && s.of === e.what) e.est = s;
+    if (s && Array.isArray(s.it) && s.of === fdOf(e.items)) {
+      const sum = (k) => Math.round(e.items.reduce((t, x, i) => t + ((s.it[i] || {})[k] || 0) * x.s, 0));
+      e.est = { kcal: sum('kcal'), p: sum('p'), why: s.why };
+    }
   }
   out.sort((a, b) => (b.d + b.t).localeCompare(a.d + a.t));
   return { list: out, tips, last };
@@ -224,8 +239,10 @@ function renderFood() {
     html +=
       `<div class="lfr fdr" role="button" tabindex="0" data-fdm="${esc(e.id)}"><div class="lfdt"><b>${+e.d.slice(8)}</b><span>${wd(e.d)}</span></div><div><h4>${esc(e.brand)}</h4>` +
       `<div class="lfmeta">${[e.slot ? FD_SLOT[e.slot] : '', t12(e.t), e.home ? 'Logged' : ''].filter(Boolean).map(esc).join(' · ')}</div>` +
-      (e.what ? `<div class="lffood">${esc(e.what)}</div>` : '') +
-      `<div class="lfc"><span>${esc(e.kind)}</span>${s ? `<span class="k" title="${esc(s.why || '')}">~${s.kcal} kcal · ${s.p} g protein</span>` : ''}</div>` +
+      (e.items.length
+        ? `<div class="lffood">${e.items.map((x) => (x.s === 1 ? esc(x.n) : x.s ? `${esc(x.n)} (half)` : `<span class="fdsh">${esc(x.n)}</span>`)).join(', ')}</div>`
+        : '') +
+      `<div class="lfc"><span>${esc(e.kind)}</span>${e.shared ? '<span>Shared</span>' : ''}${s ? `<span class="k" title="${esc(s.why || '')}">~${s.kcal} kcal · ${s.p} g protein${e.shared ? ' for you' : ''}</span>` : ''}</div>` +
       `</div><div class="lfrt"><span class="am">${e.amt ? P(e.amt) : ''}</span></div></div>`;
   }
   box.innerHTML = html || '<p class="note">No meals in this period.</p>';
@@ -251,7 +268,7 @@ function renderFdNutri(list) {
   $('fdNM').innerHTML = days.map((d) => `<span>${+d.slice(8)}</span>`).join('');
   const dd = kc.filter((v) => v > 0).length;
   $('fdNN').textContent = est.length
-    ? `About ${Math.round(kc.reduce((t, v) => t + v, 0) / Math.max(1, dd)).toLocaleString()} kcal and ${Math.round(pr.reduce((t, v) => t + v, 0) / Math.max(1, dd))} g protein a day from ${est.length} meal${est.length > 1 ? 's' : ''} with dishes.${noDish ? ` ${noDish} order${noDish > 1 ? 's have' : ' has'} no dishes yet: tap to add them.` : ''} Delivery portions vary and shared orders count in full, so treat these as a trend, not a count.`
+    ? `About ${Math.round(kc.reduce((t, v) => t + v, 0) / Math.max(1, dd)).toLocaleString()} kcal and ${Math.round(pr.reduce((t, v) => t + v, 0) / Math.max(1, dd))} g protein a day from ${est.length} meal${est.length > 1 ? 's' : ''} with dishes.${noDish ? ` ${noDish} order${noDish > 1 ? 's have' : ' has'} no dishes yet: tap to add them.` : ''} Portions vary, so treat these as a trend. Shared an order? Tap it and mark what you ate.`
     : 'Estimates appear for meals with dishes: new receipts from the sync, and meals you log or fix.';
   fdEstimate(list);
 }
@@ -262,27 +279,24 @@ function renderFdNutri(list) {
 async function fdEstimate(list) {
   if (fdBusy || !SMP || !dbRef || !window.APP || APP.view() !== 'life') return;
   const from = dk(new Date(Date.now() - 60 * 864e5));
-  const need = list.filter((e) => e.what && !e.est && e.d >= from && !fdTried[e.id]).slice(0, 12);
+  const need = list.filter((e) => e.items.length && !e.est && e.d >= from && !fdTried[e.id]).slice(0, 12);
   if (!need.length) return;
   fdBusy = true;
   need.forEach((e) => (fdTried[e.id] = 1));
   $('fdMsg').textContent = `Estimating ${need.length} meal${need.length > 1 ? 's' : ''}…`;
   try {
     const r = await SMP.json(
-      `You estimate nutrition for meals eaten in the Philippines. For each meal, estimate the whole order as listed (standard Philippine portions of that chain or dish; "w/ Drink" means a regular soft drink or iced tea). Meals:\n${need.map((e) => JSON.stringify({ id: e.id, place: e.brand, dishes: String(e.what).slice(0, 160) })).join('\n')}\nReply with JSON only: {"items":[{"id": string, "kcal": number, "protein_g": number, "carbs_g": number, "fat_g": number, "basis": "under 15 words"}]}`,
+      `You estimate nutrition for meals eaten in the Philippines. For each meal, estimate every item in its list separately, in the same order (standard Philippine portions of that chain or dish; "w/ Drink" means a regular soft drink or iced tea; an item that is only an add-on or size, such as "Large" or "Extra Gravy", gets just its extra calories). Meals:\n${need.map((e) => JSON.stringify({ id: e.id, place: e.brand, items: e.items.map((x) => String(x.n).slice(0, 80)) })).join('\n')}\nReply with JSON only: {"meals":[{"id": string, "items": [{"kcal": number, "protein_g": number}], "basis": "under 15 words"}]}`,
       { modelTier: 'default' },
     );
     const est = { ...(FOOD.est || {}) };
-    for (const x of (r && r.items) || []) {
+    for (const x of (r && r.meals) || []) {
       const e = need.find((n) => n.id === x.id);
-      if (!e || !(+x.kcal > 0)) continue;
+      if (!e || !Array.isArray(x.items) || x.items.length !== e.items.length) continue;
       est[e.id] = {
-        kcal: Math.round(+x.kcal),
-        p: Math.round(+x.protein_g || 0),
-        c: Math.round(+x.carbs_g || 0),
-        f: Math.round(+x.fat_g || 0),
+        it: x.items.map((i) => ({ kcal: Math.max(0, Math.round(+i.kcal || 0)), p: Math.max(0, Math.round(+i.protein_g || 0)) })),
         why: String(x.basis || '').slice(0, 120),
-        of: e.what,
+        of: fdOf(e.items),
       };
     }
     FOOD = { ...FOOD, est };
@@ -309,6 +323,33 @@ function saveFood() {
 // └──────────────────────────────────────────────────────────────────────────────┘
 let fdKey = null,
   fdSl = '';
+const FD_SH = [
+  [1, 'Mine'],
+  [0.5, 'Half'],
+  [0, 'Not mine'],
+];
+const fdRow = (x) =>
+  `<div class="fdit"><input type="text" maxlength="80" autocomplete="off" placeholder="e.g. Chicken adobo with rice" value="${esc(x.n)}" aria-label="Item"><div class="seg">${FD_SH.map(([v, l]) => `<button type="button" data-s="${v}" class="${x.s === v ? 'on' : ''}">${l}</button>`).join('')}</div><button type="button" class="fdx" aria-label="Remove item">×</button></div>`;
+const fdItems = () =>
+  [...$('fdShI').querySelectorAll('.fdit')]
+    .map((r) => ({
+      n: r.querySelector('input').value.trim().slice(0, 80),
+      s: +(r.querySelector('.seg .on') || { dataset: { s: 1 } }).dataset.s,
+    }))
+    .filter((x) => x.n);
+$('fdShI').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const r = b.closest('.fdit');
+  if (b.classList.contains('fdx')) {
+    r.remove();
+    if (!$('fdShI').children.length) $('fdShI').innerHTML = fdRow({ n: '', s: 1 });
+  } else r.querySelectorAll('.seg button').forEach((x) => x.classList.toggle('on', x === b));
+});
+$('fdShA').addEventListener('click', () => {
+  $('fdShI').insertAdjacentHTML('beforeend', fdRow({ n: '', s: 1 }));
+  $('fdShI').lastElementChild.querySelector('input').focus();
+});
 const fdSetSlot = (m) => {
   fdSl = m;
   $('fdShM')
@@ -323,7 +364,11 @@ function fdOpen(id) {
   $('fdShH').textContent = e ? (e.home ? 'Edit meal' : 'What did you have?') : 'Log a meal';
   $('fdShS').textContent = e && !e.home ? `${e.brand} · ${dLbl(e.d)}, ${e.d.slice(0, 4)}${e.amt ? ' · ' + peso(e.amt).replace(/\.00$/, '') : ''}` : '';
   $('fdShS').hidden = !$('fdShS').textContent;
-  $('fdShT').value = e ? e.what || '' : '';
+  $('fdShI').innerHTML = (e && e.items.length ? e.items : [{ n: '', s: 1 }]).map(fdRow).join('');
+  $('fdShHint').textContent =
+    e && !e.home
+      ? 'One line per item. Shared the order? Mark what you ate, so only your share counts.'
+      : 'One line per item. Mark Half or Not mine for anything you shared.';
   $('fdShD').value = e ? e.d : dk(new Date());
   $('fdShD').disabled = !logged;
   $('fdShW').value = e && e.home ? (e.m === 'Home' ? '' : e.m) : '';
@@ -332,7 +377,7 @@ function fdOpen(id) {
   $('fdShR').textContent = e && !e.home ? 'Reset' : 'Delete';
   fdSetSlot(e ? e.slot || '' : fdSlot(new Date().toTimeString().slice(0, 5)));
   $('fdSh').hidden = false;
-  setTimeout(() => $('fdShT').focus(), 60);
+  setTimeout(() => $('fdShI').querySelector('input').focus(), 60);
 }
 const fdClose = () => {
   $('fdSh').hidden = true;
@@ -361,13 +406,13 @@ $('fdShR').addEventListener('click', () => {
 });
 $('fdShF').addEventListener('submit', (e) => {
   e.preventDefault();
-  const what = $('fdShT').value.trim().slice(0, 140);
-  if (!what) return $('fdShT').focus();
+  const items = fdItems().slice(0, 20);
+  if (!items.length) return $('fdShI').querySelector('input').focus();
   if (fdKey && fdKey[0] !== 'l') {
-    FOOD = { ...FOOD, fix: { ...(FOOD.fix || {}), [fdKey]: { what, ...(fdSl ? { m: fdSl } : {}) } } };
+    FOOD = { ...FOOD, fix: { ...(FOOD.fix || {}), [fdKey]: { items, ...(fdSl ? { m: fdSl } : {}) } } };
   } else {
     const id = fdKey || 'l' + Date.now(),
-      v = { d: $('fdShD').value || dk(new Date()), what };
+      v = { d: $('fdShD').value || dk(new Date()), items };
     if (fdSl) v.m = fdSl;
     const w = $('fdShW').value.trim().slice(0, 60);
     if (w) v.where = w;
