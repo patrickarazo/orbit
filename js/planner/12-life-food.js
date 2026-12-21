@@ -401,6 +401,7 @@ function renderDishes(list) {
         const k = fdKeyD(e.brand, x.n),
           o = (by[k] = by[k] || { k, n: x.n, c: 0, amt: 0, last: '', sub: e.brand, pl: e.brand });
         o.c += x.q || 1;
+        o.amt += (x.p || 0) * (x.q || 1) * (x.s === 0.5 ? 0.5 : 1);
         if (x.p && e.d >= (o.pd || '')) {
           o.pd = e.d;
           o.p = x.p;
@@ -409,7 +410,7 @@ function renderDishes(list) {
       }
   }
   const rows = Object.values(by).sort((a, b) =>
-    fdDs === 'a' ? a.n.localeCompare(b.n) : b.c - a.c || b.last.localeCompare(a.last),
+    fdDs === 'a' ? a.n.localeCompare(b.n) : fdDs === 'p' ? b.amt - a.amt || b.c - a.c : b.c - a.c || b.last.localeCompare(a.last),
   );
   const miss = rows.filter((o) => !fdPic(o.k)).length;
   $('fdDV')
@@ -430,7 +431,7 @@ function renderDishes(list) {
       return (
         `<div class="pt"><button type="button" class="pimg" data-fdpl="${esc(o.pl)}" aria-label="Open ${esc(o.pl)}">` +
         (u ? `<img src="${esc(u)}" alt="" loading="lazy" decoding="async">` : `<span class="fdtile">${fdInit(o.n)}</span>`) +
-        `</button><span class="pn">${o.c}×</span><div class="ptm"><b title="${esc(o.n)}">${esc(o.n)}</b><small title="${esc(o.sub)}">${esc(o.sub)}</small><small>${o.amt ? P(o.amt) + ' · ' : o.p ? P(o.p) + ' · ' : ''}last ${dLbl(o.last)}${o.last.slice(0, 4) === String(new Date().getFullYear()) ? '' : ', ' + o.last.slice(0, 4)}</small></div>` +
+        `</button><span class="pn">${o.c}×</span><div class="ptm"><b title="${esc(o.n)}">${esc(o.n)}</b><small title="${esc(o.sub)}">${esc(o.sub)}</small><small>${o.amt ? P(o.amt) + ' · ' : ''}last ${dLbl(o.last)}${o.last.slice(0, 4) === String(new Date().getFullYear()) ? '' : ', ' + o.last.slice(0, 4)}</small></div>` +
         `<div class="pact${u ? ' has' : ''}"><button type="button" data-fdpic="${esc(o.k)}">${u ? 'Change photo' : 'Add photo'}</button>${u ? `<button type="button" class="rm" data-fdprm="${esc(o.k)}">Remove</button>` : ''}</div></div>`
       );
     })
@@ -533,7 +534,7 @@ function fdPlRender() {
   for (const e of ms)
     for (const x of e.items) {
       const k = norm(x.n),
-        o = (by[k] = by[k] || { n: x.n, c: 0, last: '', pts: [] });
+        o = (by[k] = by[k] || { n: x.n, c: 0, last: '', pts: [], amt: 0 });
       o.c += x.q || 1;
       o.last = e.d;
       o.n = x.n;
@@ -542,8 +543,9 @@ function fdPlRender() {
     if (fdBrand(r.pl) === pl)
       for (const [q, n, a] of r.it || []) {
         const k = norm(n),
-          o = (by[k] = by[k] || { n, c: 0, last: r.d, pts: [] });
+          o = (by[k] = by[k] || { n, c: 0, last: r.d, pts: [], amt: 0 });
         if (+a > 0) o.pts.push([r.d, +a / (+q || 1)]);
+        o.amt += +a || 0;
       }
   for (const o of Object.values(by)) o.pts.sort((a, b) => a[0].localeCompare(b[0]));
   const rows = Object.values(by).map((o) => {
@@ -556,7 +558,7 @@ function fdPlRender() {
     return o;
   });
   rows.sort((a, b) =>
-    fdPo === 'a' ? a.n.localeCompare(b.n) : fdPo === 'p' ? Math.abs(b.pc) - Math.abs(a.pc) || b.c - a.c : b.c - a.c || a.n.localeCompare(b.n),
+    fdPo === 'a' ? a.n.localeCompare(b.n) : fdPo === 's' ? b.amt - a.amt || b.c - a.c : fdPo === 'p' ? Math.abs(b.pc) - Math.abs(a.pc) || b.c - a.c : b.c - a.c || a.n.localeCompare(b.n),
   );
   $('fdPlO')
     .querySelectorAll('button')
@@ -569,7 +571,7 @@ function fdPlRender() {
           ch = Math.round(o.ch);
         return (
           `<div class="fdpi"><button type="button" class="fdth" data-fdpic="${esc(k)}" aria-label="${du ? 'Change' : 'Add'} photo for ${esc(o.n)}">${du ? `<img src="${esc(du)}" alt="">` : '+'}</button>` +
-          `<div><b>${esc(o.n)}</b><small>${o.c ? o.c + '× · ' : ''}last ${dLbl(o.last)}, ${o.last.slice(0, 4)}</small></div>` +
+          `<div><b>${esc(o.n)}</b><small>${o.c ? o.c + '× · ' : ''}${o.amt ? P(o.amt) + ' in all · ' : ''}last ${dLbl(o.last)}, ${o.last.slice(0, 4)}</small></div>` +
           `<div class="fdpp">${o.p ? `<b>${P(o.p)}</b>${o.pts.length > 1 ? `<small class="${ch > 0 ? 'up' : ch < 0 ? 'dn' : ''}">${ch ? (ch > 0 ? '+' : '−') + P(Math.abs(ch)) + ` (${Math.round(Math.abs(o.pc) * 100)}%)` : 'No change'} since ${MN[+o.since.slice(5, 7) - 1]} ${o.since.slice(0, 4)}</small>` : '<small>One price so far</small>'}` : '<small>No price yet</small>'}</div>` +
           `<div class="fdspw">${fdSpark(o.pts)}</div></div>`
         );
