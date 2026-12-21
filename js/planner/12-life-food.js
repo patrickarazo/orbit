@@ -647,6 +647,7 @@ async function fdReadReceipts() {
   if (!MC || !dbRef) return (S.textContent = 'This works when Orbit is open on claude.ai with your personal Gmail connected.');
   fdRcBusy = true;
   $('fdRcB').disabled = true;
+  S.textContent = 'Looking for your Grab receipts in Gmail…';
   const r = { ...(RC.r || {}) },
     skip = { ...(RC.skip || {}) };
   let n = 0,
@@ -683,14 +684,14 @@ async function fdReadReceipts() {
           n++;
         });
         S.textContent = `Reading receipts… ${n} new, ${Object.keys(r).length} in all.`;
-        if (n % 20 < 4) await save();
+        await save();
       }
     } while (tok && pages < 60);
     await save();
-    S.textContent = `Done. ${Object.keys(r).length} receipts read${n ? `, ${n} new` : ''}.`;
+    S.textContent = `Done. ${Object.keys(r).length} receipts read${n ? `, ${n} new` : ''}${Object.keys(skip).length ? `, ${Object.keys(skip).length} couldn't be read` : ''}.`;
   } catch (e) {
     await save();
-    S.textContent = `Stopped after ${n} receipts. Run it again to continue.`;
+    S.textContent = `Stopped after ${n} receipts (${String((e && (e.message || e.code)) || e).slice(0, 80)}). Run it again to continue.`;
   }
   fdRcBusy = false;
   $('fdRcB').disabled = false;
