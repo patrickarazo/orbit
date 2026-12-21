@@ -502,8 +502,10 @@ $('fdFile').addEventListener('change', async (ev) => {
 // │ ordered there with times ordered, latest unit price, the change since the    │
 // │ first price on record and a small price line. Prices need receipts (RC).     │
 // └──────────────────────────────────────────────────────────────────────────────┘
+const fdPlX = new Set();
 function fdPlOpen(pl) {
   fdPlK = pl;
+  fdPlX.clear();
   fdPlRender();
   $('fdPl').hidden = false;
 }
@@ -569,11 +571,27 @@ function fdPlRender() {
         const k = fdKeyD(pl, o.n),
           du = fdPic(k),
           ch = Math.round(o.ch);
+        const chg = [];
+        for (let i = 0; i < o.pts.length; i++)
+          if (!i || Math.abs(o.pts[i][1] - o.pts[i - 1][1]) >= 0.5) chg.push([o.pts[i][0], o.pts[i][1], i ? o.pts[i][1] - o.pts[i - 1][1] : 0]);
+        const kk = norm(o.n),
+          open = fdPlX.has(kk) && chg.length > 1;
         return (
-          `<div class="fdpi"><button type="button" class="fdth" data-fdpic="${esc(k)}" aria-label="${du ? 'Change' : 'Add'} photo for ${esc(o.n)}">${du ? `<img src="${esc(du)}" alt="">` : '+'}</button>` +
+          `<div class="fdpi${chg.length > 1 ? ' can' : ''}${open ? ' open' : ''}"${chg.length > 1 ? ` data-fdx="${esc(kk)}" role="button" tabindex="0" aria-expanded="${open}"` : ''}><button type="button" class="fdth" data-fdpic="${esc(k)}" aria-label="${du ? 'Change' : 'Add'} photo for ${esc(o.n)}">${du ? `<img src="${esc(du)}" alt="">` : '+'}</button>` +
           `<div><b>${esc(o.n)}</b><small>${o.c ? o.c + '× · ' : ''}${o.amt ? P(o.amt) + ' in all · ' : ''}last ${dLbl(o.last)}, ${o.last.slice(0, 4)}</small></div>` +
-          `<div class="fdpp">${o.p ? `<b>${P(o.p)}</b>${o.pts.length > 1 ? `<small class="${ch > 0 ? 'up' : ch < 0 ? 'dn' : ''}">${ch ? (ch > 0 ? '+' : '−') + P(Math.abs(ch)) + ` (${Math.round(Math.abs(o.pc) * 100)}%)` : 'No change'} since ${MN[+o.since.slice(5, 7) - 1]} ${o.since.slice(0, 4)}</small>` : '<small>One price so far</small>'}` : '<small>No price yet</small>'}</div>` +
-          `<div class="fdspw">${fdSpark(o.pts)}</div></div>`
+          `<div class="fdpp">${o.p ? `<b>${P(o.p)}</b>${chg.length > 1 ? `<small class="fdnc">${chg.length - 1} change${chg.length > 2 ? 's' : ''} ▾</small>` : ''}${o.pts.length > 1 ? `<small class="${ch > 0 ? 'up' : ch < 0 ? 'dn' : ''}">${ch ? (ch > 0 ? '+' : '−') + P(Math.abs(ch)) + ` (${Math.round(Math.abs(o.pc) * 100)}%)` : 'No change'} since ${MN[+o.since.slice(5, 7) - 1]} ${o.since.slice(0, 4)}</small>` : '<small>One price so far</small>'}` : '<small>No price yet</small>'}</div>` +
+          `<div class="fdspw">${fdSpark(o.pts)}</div>` +
+          (open
+            ? `<div class="fdhist">${chg
+                .slice()
+                .reverse()
+                .map(
+                  ([d, v, c]) =>
+                    `<div><span>${dLbl(d)}, ${d.slice(0, 4)}</span><span>${P(v)}</span><span class="${c > 0 ? 'up' : c < 0 ? 'dn' : ''}">${c ? (c > 0 ? '+' : '−') + P(Math.abs(c)) : 'First price'}</span></div>`,
+                )
+                .join('')}</div>`
+            : '') +
+          `</div>`
         );
       })
       .join('') ||
@@ -582,6 +600,12 @@ function fdPlRender() {
 $('fdPlX').addEventListener('click', () => ($('fdPl').hidden = true));
 $('fdPl').addEventListener('click', (e) => {
   if (e.target.id === 'fdPl') return ($('fdPl').hidden = true);
+  const x = !e.target.closest('[data-fdpic]') && e.target.closest('[data-fdx]');
+  if (x) {
+    const k = x.dataset.fdx;
+    fdPlX.has(k) ? fdPlX.delete(k) : fdPlX.add(k);
+    return fdPlRender();
+  }
   const o = e.target.closest('[data-po]');
   if (o) {
     fdPo = o.dataset.po;
@@ -596,6 +620,11 @@ $('fdPl').addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !$('fdPl').hidden) $('fdPl').hidden = true;
+  const x = (e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('[data-fdx]');
+  if (x && e.target === x) {
+    e.preventDefault();
+    x.click();
+  }
 });
 // ┌─ Read past Grab receipts ────────────────────────────────────────────────────┐
 // │ Through window.claude.use("mcp") and the Gmail connector (call() from 09):   │

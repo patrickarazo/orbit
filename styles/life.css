@@ -158,3 +158,13 @@
 .fdpp b{font-size:15px}
 .fdspw{color:var(--mute);display:flex;justify-content:flex-end}
 @media(max-width:640px){#fdPl{place-items:end center;padding:0}.fdplw{border-radius:22px 22px 0 0;padding-bottom:calc(24px + env(safe-area-inset-bottom))}.fdpi{grid-template-columns:40px minmax(0,1fr) auto}.fdspw{display:none}.fdplh{grid-template-columns:64px minmax(0,1fr) 28px}}
+.fdpi.can{cursor:pointer}
+.fdpi.can:hover{background:color-mix(in srgb,var(--fill) 60%,transparent)}
+.fdpi .fdnc{color:var(--blue)}
+.fdhist{grid-column:2/-1;display:grid;gap:2px;margin-top:4px;padding:8px 12px;border-radius:10px;background:var(--fill);font-size:13px;font-variant-numeric:tabular-nums}
+.fdhist div{display:grid;grid-template-columns:minmax(0,1fr) auto 90px;gap:12px}
+.fdhist div span:not(:first-child){text-align:right}
+.fdhist div span:first-child{color:var(--mute)}
+.fdpi.can{padding:10px 10px;margin:0 -10px;border-radius:12px}
+.fdpi.open{background:color-mix(in srgb,var(--fill) 60%,transparent)}
+.fdpi.open .fdhist{background:var(--card)}
