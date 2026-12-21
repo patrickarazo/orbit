@@ -1,5 +1,5 @@
 // ╔═ 12 · Life: food ════════════════════════════════════════════════════════════╗
-// ║ View: Life > Food (#meals), Places and dishes (#dishes)                      ║
+// ║ View: Food > Overview (#meals), Places and dishes (#dishes)                  ║
 // ║ Data: TX rows in Food & dining (2024 to the end of the history file), then   ║
 // ║ food items from LOG (the nightly email sync) after that, plus meals you log. ║
 // ╟──────────────────────────────────────────────────────────────────────────────╢
@@ -24,7 +24,8 @@ let FOOD = { log: {}, fix: {}, est: {} },
   fdDv = 'r',
   fdDs = 'n',
   fdDN = 60,
-  fdPicKey = null;
+  fdPicKey = null,
+  fdLast = null;
 const FD_SLOT = { b: 'Breakfast', l: 'Lunch', s: 'Snack', d: 'Dinner', n: 'Late night' };
 // ┌─ Store names and kinds of food ──────────────────────────────────────────────┐
 // │ fdBrand: "McDonald's - Marcos Highway (with McCafé)" -> "McDonald's".        │
@@ -153,11 +154,11 @@ const fdHb = (rows, fmt) => {
 function renderFood() {
   const box = $('fdList');
   if (!box) return;
-  const { list, tips } = fdMeals();
+  const { list, tips } = (fdLast = fdMeals());
   const P = (v) => peso(Math.round(v)).replace(/\.00$/, '');
   const years = [...new Set(list.map((e) => e.d.slice(0, 4)))].sort().reverse();
   if (!fdYr || (fdYr !== 'all' && !years.includes(fdYr))) fdYr = years[0] || 'all';
-  $('fdY').innerHTML =
+  $('fdY').innerHTML = $('fdDY').innerHTML =
     years
       .slice(0, 3)
       .map((y) => `<button type="button" data-fdy="${y}" class="${fdYr === y ? 'on' : ''}">${y}</button>`)
@@ -283,7 +284,7 @@ function renderFdNutri(list) {
 // │ the last 60 days per call, each meal tried once per page load.               │
 // └──────────────────────────────────────────────────────────────────────────────┘
 async function fdEstimate(list) {
-  if (fdBusy || !SMP || !dbRef || !window.APP || APP.view() !== 'life') return;
+  if (fdBusy || !SMP || !dbRef || !window.APP || APP.view() !== 'food') return;
   const from = dk(new Date(Date.now() - 60 * 864e5));
   const need = list.filter((e) => e.items.length && !e.est && e.d >= from && !fdTried[e.id]).slice(0, 12);
   if (!need.length) return;
@@ -354,6 +355,7 @@ function renderDishes(list) {
   const P = (v) => peso(Math.round(v)).replace(/\.00$/, ''),
     by = {};
   for (const e of list) {
+    if (fdYr !== 'all' && e.d.slice(0, 4) !== fdYr) continue;
     if (fdDv === 'r') {
       if (e.home) continue;
       const k = fdKeyR(e.brand),
@@ -382,8 +384,8 @@ function renderDishes(list) {
     .forEach((b) => b.classList.toggle('on', b.dataset.ds === fdDs));
   $('fdDN').textContent =
     (fdDv === 'r'
-      ? `${rows.length} places you've ordered from since 2024.`
-      : `${rows.length} dishes from receipts since Dec 14, 2026 and meals you log. Older receipts only have the place.`) +
+      ? `${rows.length} places you ordered from ${fdYr === 'all' ? 'since 2024' : 'in ' + fdYr}.`
+      : `${rows.length} dishes${fdYr === 'all' ? '' : ' in ' + fdYr}, from receipts since Dec 14, 2026 and meals you log. Older receipts only have the place.`) +
     ` Add one photo each and it shows on every order. ${miss ? `${miss} still need one; start with the top few.` : 'All have photos.'}`;
   $('fdD').innerHTML = rows
     .slice(0, fdDN)
@@ -405,17 +407,17 @@ $('fdDV').addEventListener('click', (e) => {
   if (!b) return;
   fdDv = b.dataset.dv;
   fdDN = 60;
-  renderFood();
+  renderDishes(fdLast.list);
 });
 $('fdDS').addEventListener('click', (e) => {
   const b = e.target.closest('[data-ds]');
   if (!b) return;
   fdDs = b.dataset.ds;
-  renderFood();
+  renderDishes(fdLast.list);
 });
 $('fdDMore').addEventListener('click', () => {
   fdDN += 120;
-  renderFood();
+  renderDishes(fdLast.list);
 });
 $('fdD').addEventListener('click', (e) => {
   let b;
@@ -579,13 +581,16 @@ $('fdList').addEventListener('keydown', (e) => {
     fdOpen(r.dataset.fdm);
   }
 });
-$('fdY').addEventListener('click', (e) => {
+const fdYClick = (e) => {
   const b = e.target.closest('button[data-fdy]');
   if (!b) return;
   fdYr = b.dataset.fdy;
   fdN = 40;
+  fdDN = 60;
   renderFood();
-});
+};
+$('fdY').addEventListener('click', fdYClick);
+$('fdDY').addEventListener('click', fdYClick);
 $('fdMore').addEventListener('click', () => {
   fdN += 60;
   renderFood();
@@ -596,7 +601,7 @@ $('fdMore').addEventListener('click', () => {
 // └──────────────────────────────────────────────────────────────────────────────┘
 addEventListener('appview', (e) => {
   try {
-    if (e.detail === 'life') renderFood();
+    if (e.detail === 'food') renderFood();
   } catch (x) {}
 });
 {

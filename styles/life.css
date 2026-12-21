@@ -129,3 +129,10 @@
 @media(max-width:640px){.fdrm{grid-template-columns:40px minmax(0,1fr);gap:12px}.fdth{width:40px;height:40px;font-size:12.5px}.fdpg{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}}
 .fdpg .ptm small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lfhd .lfsw #fdDS button{width:auto;padding:0 14px}
+/* Places and dishes can hold 100+ cards: no backdrop blur on the count badges, a lighter
+   shadow, and off-screen cards skip layout and paint until scrolled near. */
+.fdpg .pt{content-visibility:auto;contain-intrinsic-size:auto 230px}
+.fdpg .pt .pn{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(0,0,0,.55)}
+.fdpg .pimg{box-shadow:0 1px 2px rgba(0,0,0,.08);transition:transform .25s var(--ez)}
+.fdpg .pimg:hover{box-shadow:0 1px 2px rgba(0,0,0,.08);transform:translateY(-2px)}
+#fdY button,#fdDY button{width:64px}

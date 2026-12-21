@@ -4,13 +4,14 @@ pat's personal app for money and life. Not a fixed budget, more a guide that pul
 It runs as a Claude artifact (https://claude.ai/artifact/EkDibPu7EpXUBb72MGuBFe). There is no build step:
 the files in this repo are exactly the files the artifact serves.
 
-## The four views
+## The five views
 
 | View | Sections (element ids) | Code |
 |---|---|---|
 | **Today** | `today`, `week` (Free cash), `checkin` (Payday check-ins) | `10-today.js`, `07-payday-budget.js`, `09-itemized-email-sinking.js` |
 | **Money** | `plan`, `money` (Income), `cutoff` (Payday budget), `sinking`, `end`, `spend`, installments, actuals and cash, credit cards, history | `01` to `09` in `js/planner/` |
-| **Life** | `life` (Movies), `meals` (Food) | `11-life-movies.js`, `data/movies/`, `posters/`, `12-life-food.js` |
+| **Life** | `life` (Movies) | `11-life-movies.js`, `data/movies/`, `posters/` |
+| **Food** | `meals` (Overview), `dishes` (Places and dishes) | `12-life-food.js`, db doc `plan/food` |
 | **Savings** | `networth`, `health`, `save` (Pay yourself first), `loan`, `amort` | `04-loan-essentials.js`, `06-year-end-networth-health.js`, `02-income-savings.js` |
 
 Which section sits in which view is set by the list `V` at the top of `js/app-shell.js`.
