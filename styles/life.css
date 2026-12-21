@@ -92,3 +92,19 @@
 @media(max-width:640px){.lfsheet{place-items:end center;padding:0}.lfsheet form{border-radius:22px 22px 0 0;padding-bottom:calc(24px + env(safe-area-inset-bottom))}}
 .pact .q{color:var(--mute);font-size:12.5px}
 .lfq{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px;font-size:13px;color:var(--mute)}.lfq:empty{display:none}.lfq button{min-height:32px;font-size:13px;padding:0 14px}
+/* ---------- Life: food ---------- */
+.lfhd .lfsw .pri{min-height:36px;padding:0 16px;font-size:14px}
+.lfsheet input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 12px;border:0;border-radius:10px;background:var(--fill);color:var(--ink)}
+.lfsheet input:disabled{opacity:.6}
+#fdSh .row{grid-template-columns:minmax(0,1fr);gap:0}
+#fdShS[hidden]{display:none}
+.lfk .card b.fdsm{font-size:clamp(20px,2vw,24px);line-height:1.25}
+.fdmain{display:grid;gap:16px}
+.fdhd{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.lfbars.fdw,.lfbm.fdw{grid-template-columns:repeat(7,minmax(0,1fr))}
+.lfbars.fdnb,.lfbm.fdnb{grid-template-columns:repeat(14,minmax(0,1fr))}
+.lfbars.fdnb div{background:var(--g2)}
+.fdr{cursor:pointer;border-radius:10px;transition:background .15s}
+@media(hover:hover){.fdr:hover{background:var(--fill)}}
+#fdMore{margin-top:12px;width:100%}
+#fdMsg:empty{display:none}

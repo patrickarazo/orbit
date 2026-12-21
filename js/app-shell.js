@@ -54,7 +54,7 @@
         ['history', 'History'],
       ],
     ],
-    ['life', 'Life', [['life', 'Movies']]],
+    ['life', 'Life', [['life', 'Movies'], ['meals', 'Food']]],
     [
       'savings',
       'Savings',

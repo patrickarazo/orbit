@@ -1,0 +1,436 @@
+// ╔═ 12 · Life: food ════════════════════════════════════════════════════════════╗
+// ║ View: Life > Food (#meals)                                                   ║
+// ║ Data: TX rows in Food & dining (2024 to the end of the history file), then   ║
+// ║ food items from LOG (the nightly email sync) after that, plus meals you log. ║
+// ╟──────────────────────────────────────────────────────────────────────────────╢
+// ║ FOOD is the database doc plan/food:                                          ║
+// ║   log {id: {d, m, what, where}}, meals you logged (id starts with "l")       ║
+// ║   fix {mealId: {what, m}}, dishes and meal you set on a receipt meal         ║
+// ║   est {mealId: {kcal, p, c, f, why, of}}, Claude's rough nutrition guess;    ║
+// ║   "of" is the dish text it was made for, so a changed dish is guessed again  ║
+// ║                                                                              ║
+// ║ Meal ids: "t" + TX row number, "s" + sync item id, "l" + time logged.        ║
+// ║ Meal slots m: b breakfast, l lunch, s snack, d dinner, n late night.         ║
+// ╟──────────────────────────────────────────────────────────────────────────────╢
+// ║ The last two } lines close the blocks opened in 10 and 09.                   ║
+// ╚══════════════════════════════════════════════════════════════════════════════╝
+let FOOD = { log: {}, fix: {}, est: {} },
+  fdYr = null,
+  fdN = 40,
+  fdBusy = false,
+  fdTried = {};
+const FD_SLOT = { b: 'Breakfast', l: 'Lunch', s: 'Snack', d: 'Dinner', n: 'Late night' };
+// ┌─ Store names and kinds of food ──────────────────────────────────────────────┐
+// │ fdBrand: "McDonald's - Marcos Highway (with McCafé)" -> "McDonald's".        │
+// │ fdKind: the first rule whose pattern matches the store or the dishes.        │
+// └──────────────────────────────────────────────────────────────────────────────┘
+const fdBrand = (m) => {
+  const s = String(m || '')
+    .replace(/\s*\[.*$/, '')
+    .replace(/\s*\((foodpanda|with mccaf[eé])\)/gi, '')
+    .split(' - ')[0]
+    .trim();
+  const fix = [
+    [/^mcdonald/i, "McDonald's"],
+    [/^kfc/i, 'KFC'],
+    [/^starbucks/i, 'Starbucks'],
+    [/^bonchon/i, 'BonChon'],
+    [/^krispy kreme/i, 'Krispy Kreme'],
+    [/^grab$/i, 'GrabFood, store not named'],
+  ];
+  for (const [re, n] of fix) if (re.test(s)) return n;
+  return s || 'Unknown';
+};
+const FD_KINDS = [
+  ['Fried chicken', /kfc|popeyes|chick chicken|chickenjoy|bonchon|frankie|drizzled|fried chicken|wings/i],
+  ['Pizza and pasta', /pizza|shakey|greenwich|yellow cab|angel'?s|pasta/i],
+  ['Japanese and Asian', /panda express|marugame|udon|yaki|tokyo tokyo|thai|mango tree|fried rice|takoyaki|rice rocket|chowking|ramen|sushi|korean|dimsum|bowl/i],
+  ['Filipino', /tapa|lugaw|binalot|pares|kuya j|sisig|dapo|via mare|conti|amber|inasal|lechon|sinigang|adobo|silog|kare/i],
+  ['Sweets and snacks', /krispy|dunkin|red ribbon|dairy queen|potato giant|cr[eê]pe|brownies|snacktime|donut|bake|takoyaki/i],
+  ['Coffee and milk tea', /starbucks|coffee|kopi|caf[eé]|tea\b|tea |brew|serenitea|coco|teaza|tealive|kurimi|yi fang|highlands|pickup|dropitea|bubba|cocol|palpitate/i],
+  ['Burgers and fast food', /mcdonald|mcdo|jollibee|burger|whopper|wendy|tropical hut|army navy|subway|fries/i],
+];
+const fdKind = (e) => {
+  for (const [k, re] of FD_KINDS) if (re.test(e.m)) return k;
+  for (const [k, re] of FD_KINDS) if (e.what && re.test(e.what)) return k;
+  return e.home ? 'Home cooking' : 'Other';
+};
+const fdSlot = (t) => {
+  if (!/^\d\d:\d\d$/.test(t || '')) return '';
+  const h = +t.slice(0, 2) + +t.slice(3) / 60;
+  return h < 5 ? 'n' : h < 10.5 ? 'b' : h < 15 ? 'l' : h < 17.5 ? 's' : h < 22 ? 'd' : 'n';
+};
+// ┌─ fdMeals(): every meal, newest first ────────────────────────────────────────┐
+// │ History rows up to the last history date, then sync items after it, so a     │
+// │ purchase is never counted twice. Tips are added to the total, not counted    │
+// │ as meals. Your fixes and logged meals are applied last.                      │
+// └──────────────────────────────────────────────────────────────────────────────┘
+function fdMeals() {
+  const fi = TX.c.indexOf('Food & dining'),
+    tip = TX.t.indexOf('Tip'),
+    out = [],
+    tips = {};
+  const date = (r) =>
+    2024 + r[0] + '-' + String(Math.floor(r[1] / 100)).padStart(2, '0') + '-' + String(r[1] % 100).padStart(2, '0');
+  let last = '';
+  for (const r of TX.r) {
+    if (r[2] !== fi || !r[1]) continue;
+    const d = date(r);
+    if (r[6] === tip) {
+      tips[d.slice(0, 4)] = (tips[d.slice(0, 4)] || 0) + r[5];
+      continue;
+    }
+    if (d > last) last = d;
+    out.push({ id: 't' + r[9], d, t: '', m: TX.m[r[4]], amt: r[5] });
+  }
+  for (const d of Object.keys(LOG.days || {})) {
+    if (d <= last) continue;
+    for (const x of dayItems(d)) {
+      const amt = pieces(x).reduce((t, p) => t + (p.b === 'food' ? p.amt : 0), 0);
+      if (!(amt > 0)) continue;
+      if (/^grab$/i.test(x.src || '') && (amt <= 100 || /tip/i.test(x.what || ''))) {
+        tips[d.slice(0, 4)] = (tips[d.slice(0, 4)] || 0) + amt;
+        continue;
+      }
+      out.push({ id: 's' + (x.id || d + (x.t || '') + amt), d, t: x.t || '', m: x.src || 'Food', amt, what: x.what || '' });
+    }
+  }
+  for (const [id, l] of Object.entries(FOOD.log || {}))
+    out.push({ id, d: l.d, t: '', m: l.where || 'Home', amt: 0, what: l.what, slot: l.m, home: true });
+  for (const e of out) {
+    const f = (FOOD.fix || {})[e.id];
+    if (f) {
+      if (f.what) e.what = f.what;
+      if (f.m) e.slot = f.m;
+    }
+    if (!e.slot) e.slot = fdSlot(e.t);
+    e.brand = e.home ? e.m : fdBrand(e.m);
+    e.kind = fdKind(e);
+    const s = (FOOD.est || {})[e.id];
+    if (s && s.of === e.what) e.est = s;
+  }
+  out.sort((a, b) => (b.d + b.t).localeCompare(a.d + a.t));
+  return { list: out, tips, last };
+}
+// ┌─ renderFood() ───────────────────────────────────────────────────────────────┐
+// └──────────────────────────────────────────────────────────────────────────────┘
+const fdBars = (vals, labs) => {
+  const mx = Math.max(1, ...vals);
+  return [
+    vals.map((v, i) => `<div style="height:${(v / mx) * 100}%" title="${labs[i]}: ${v}"></div>`).join(''),
+    labs.map((l) => `<span>${l}</span>`).join(''),
+  ];
+};
+const fdHb = (rows, fmt) => {
+  const mx = Math.max(1, ...rows.map((r) => r[1]));
+  return rows
+    .map(
+      ([k, v, sub], i) =>
+        `<div class="hb${i === 0 ? ' hl' : ''}"><span class="k" title="${esc(k)}">${esc(k)}${sub ? `<small>${sub}</small>` : ''}</span><div class="t"><div style="width:${(v / mx) * 100}%"></div></div><span class="v">${fmt(v)}</span></div>`,
+    )
+    .join('');
+};
+function renderFood() {
+  const box = $('fdList');
+  if (!box) return;
+  const { list, tips } = fdMeals();
+  const P = (v) => peso(Math.round(v)).replace(/\.00$/, '');
+  const years = [...new Set(list.map((e) => e.d.slice(0, 4)))].sort().reverse();
+  if (!fdYr || (fdYr !== 'all' && !years.includes(fdYr))) fdYr = years[0] || 'all';
+  $('fdY').innerHTML =
+    years
+      .slice(0, 3)
+      .map((y) => `<button type="button" data-fdy="${y}" class="${fdYr === y ? 'on' : ''}">${y}</button>`)
+      .join('') + `<button type="button" data-fdy="all" class="${fdYr === 'all' ? 'on' : ''}">All</button>`;
+  const L1 = list.filter((e) => fdYr === 'all' || e.d.slice(0, 4) === fdYr),
+    ord = L1.filter((e) => !e.home),
+    spent = ord.reduce((t, e) => t + e.amt, 0),
+    tip = fdYr === 'all' ? Object.values(tips).reduce((t, v) => t + v, 0) : tips[fdYr] || 0;
+  // ┌─ Tiles ────────────────────────────────────────────────────────────────────┐
+  // └────────────────────────────────────────────────────────────────────────────┘
+  const now = new Date(),
+    first = L1.length ? L1[L1.length - 1].d : dk(now),
+    endD = fdYr === 'all' || +fdYr === now.getFullYear() ? now : new Date(+fdYr, 11, 31),
+    startD = fdYr === 'all' ? new Date(first + 'T00:00') : new Date(+fdYr, 0, 1),
+    weeks = Math.max(1, (endD - startD) / 6048e5);
+  const count = (key, arr) => {
+    const o = {};
+    for (const e of arr) o[e[key]] = (o[e[key]] || 0) + 1;
+    return Object.entries(o).sort((a, b) => b[1] - a[1]);
+  };
+  const places = count('brand', ord),
+    kinds = count('kind', L1);
+  $('fdK').innerHTML =
+    `<div class="card"><span class="lbl2">Orders</span><b>${ord.length}</b><small>about ${(ord.length / weeks).toFixed(1)} a week${L1.length > ord.length ? ` · ${L1.length - ord.length} logged meals` : ''}</small></div>` +
+    `<div class="card"><span class="lbl2">Spent on food</span><b>${P(spent + tip)}</b><small>${ord.length ? `${P(spent / ord.length)} an order` : ''}${tip ? ` · ${P(tip)} in rider tips` : ''}</small></div>` +
+    `<div class="card"><span class="lbl2">Usual spot</span><b class="fdsm">${esc(places[0] ? places[0][0] : '–')}</b><small>${places[0] ? `${places[0][1]} of ${ord.length} orders` : ''}${places[1] ? ` · then ${esc(places[1][0])}` : ''}</small></div>` +
+    `<div class="card"><span class="lbl2">Mostly</span><b class="fdsm">${esc(kinds[0] ? kinds[0][0] : '–')}</b><small>${kinds[0] ? `${Math.round((kinds[0][1] / L1.length) * 100)}% of meals` : ''}${kinds[1] ? ` · then ${esc(kinds[1][0].toLowerCase())}` : ''}</small></div>`;
+  // ┌─ Orders by month (by year for All) ────────────────────────────────────────┐
+  // └────────────────────────────────────────────────────────────────────────────┘
+  let vals, labs;
+  if (fdYr === 'all') {
+    labs = [...years].reverse();
+    vals = labs.map((y) => ord.filter((e) => e.d.startsWith(y)).length);
+  } else {
+    labs = MO;
+    vals = MO.map((_, i) => ord.filter((e) => +e.d.slice(5, 7) === i + 1).length);
+  }
+  const top = vals.indexOf(Math.max(...vals));
+  [$('fdB').innerHTML, $('fdBM').innerHTML] = fdBars(vals, labs);
+  $('fdB').style.gridTemplateColumns = $('fdBM').style.gridTemplateColumns = `repeat(${labs.length},minmax(0,1fr))`;
+  $('fdBN').textContent = ord.length
+    ? `Busiest: ${fdYr === 'all' ? labs[top] : MNL[top]}, ${vals[top]} orders.`
+    : 'No orders yet.';
+  // ┌─ Kinds, places, days, meal times ──────────────────────────────────────────┐
+  // └────────────────────────────────────────────────────────────────────────────┘
+  const pct = (v) => Math.round((v / Math.max(1, L1.length)) * 100) + '%';
+  $('fdC').innerHTML = fdHb(kinds.slice(0, 8), pct);
+  $('fdP').innerHTML = fdHb(
+    places.slice(0, 8).map(([k, v]) => [k, v, P(ord.filter((e) => e.brand === k).reduce((t, e) => t + e.amt, 0))]),
+    (v) => v + '×',
+  );
+  const WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+    wv = WD.map(() => 0);
+  for (const e of L1) wv[(new Date(e.d + 'T00:00').getDay() + 6) % 7]++;
+  const wt = wv.indexOf(Math.max(...wv));
+  [$('fdW').innerHTML, $('fdWM').innerHTML] = fdBars(wv, WD);
+  $('fdWN').textContent = L1.length ? `Most on ${['Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays', 'Sundays'][wt]}.` : '';
+  const sl = L1.filter((e) => e.slot),
+    sc = Object.keys(FD_SLOT).map((k) => [FD_SLOT[k], sl.filter((e) => e.slot === k).length]);
+  $('fdTC').hidden = !sl.length;
+  $('fdT').innerHTML = fdHb(
+    sc.filter((r) => r[1]),
+    (v) => v + '×',
+  );
+  renderFdNutri(list);
+  // ┌─ Meals list, grouped by month ─────────────────────────────────────────────┐
+  // └────────────────────────────────────────────────────────────────────────────┘
+  let html = '',
+    lastM = '';
+  const byM = {};
+  for (const e of L1) {
+    const m = e.d.slice(0, 7);
+    byM[m] = byM[m] || [0, 0];
+    byM[m][0]++;
+    byM[m][1] += e.amt;
+  }
+  for (const e of L1.slice(0, fdN)) {
+    const m = e.d.slice(0, 7);
+    if (m !== lastM) {
+      lastM = m;
+      html += `<div class="lfm">${MNL[+m.slice(5) - 1]} ${m.slice(0, 4)}<span>${byM[m][0]} meals · ${P(byM[m][1])}</span></div>`;
+    }
+    const s = e.est;
+    html +=
+      `<div class="lfr fdr" role="button" tabindex="0" data-fdm="${esc(e.id)}"><div class="lfdt"><b>${+e.d.slice(8)}</b><span>${wd(e.d)}</span></div><div><h4>${esc(e.brand)}</h4>` +
+      `<div class="lfmeta">${[e.slot ? FD_SLOT[e.slot] : '', t12(e.t), e.home ? 'Logged' : ''].filter(Boolean).map(esc).join(' · ')}</div>` +
+      (e.what ? `<div class="lffood">${esc(e.what)}</div>` : '') +
+      `<div class="lfc"><span>${esc(e.kind)}</span>${s ? `<span class="k" title="${esc(s.why || '')}">~${s.kcal} kcal · ${s.p} g protein</span>` : ''}</div>` +
+      `</div><div class="lfrt"><span class="am">${e.amt ? P(e.amt) : ''}</span></div></div>`;
+  }
+  box.innerHTML = html || '<p class="note">No meals in this period.</p>';
+  $('fdMore').hidden = L1.length <= fdN;
+  $('fdMore').textContent = `Show more (${L1.length - fdN} left)`;
+}
+// ┌─ Nutrition: last 14 days, from Claude's rough estimates ─────────────────────┐
+// │ Only meals with dishes can be estimated: synced receipts and logged meals.   │
+// └──────────────────────────────────────────────────────────────────────────────┘
+function renderFdNutri(list) {
+  const days = [],
+    now = new Date();
+  for (let i = 13; i >= 0; i--) days.push(dk(new Date(now.getFullYear(), now.getMonth(), now.getDate() - i)));
+  const inR = list.filter((e) => e.d >= days[0] && e.d <= days[13]),
+    kc = days.map((d) => inR.filter((e) => e.d === d && e.est).reduce((t, e) => t + e.est.kcal, 0)),
+    pr = days.map((d) => inR.filter((e) => e.d === d && e.est).reduce((t, e) => t + e.est.p, 0));
+  const est = inR.filter((e) => e.est),
+    noDish = inR.filter((e) => !e.what).length;
+  const mx = Math.max(1, ...kc);
+  $('fdNB').innerHTML = kc
+    .map((v, i) => `<div style="height:${(v / mx) * 100}%" title="${days[i]}: ~${v} kcal, ${pr[i]} g protein"></div>`)
+    .join('');
+  $('fdNM').innerHTML = days.map((d) => `<span>${+d.slice(8)}</span>`).join('');
+  const dd = kc.filter((v) => v > 0).length;
+  $('fdNN').textContent = est.length
+    ? `About ${Math.round(kc.reduce((t, v) => t + v, 0) / Math.max(1, dd)).toLocaleString()} kcal and ${Math.round(pr.reduce((t, v) => t + v, 0) / Math.max(1, dd))} g protein a day from ${est.length} meal${est.length > 1 ? 's' : ''} with dishes.${noDish ? ` ${noDish} order${noDish > 1 ? 's have' : ' has'} no dishes yet: tap to add them.` : ''} Delivery portions vary and shared orders count in full, so treat these as a trend, not a count.`
+    : 'Estimates appear for meals with dishes: new receipts from the sync, and meals you log or fix.';
+  fdEstimate(list);
+}
+// ┌─ fdEstimate(): ask Claude for missing estimates ─────────────────────────────┐
+// │ Uses SMP (window.claude.use("sample"), set up in 06). Up to 12 meals from    │
+// │ the last 60 days per call, each meal tried once per page load.               │
+// └──────────────────────────────────────────────────────────────────────────────┘
+async function fdEstimate(list) {
+  if (fdBusy || !SMP || !dbRef || !window.APP || APP.view() !== 'life') return;
+  const from = dk(new Date(Date.now() - 60 * 864e5));
+  const need = list.filter((e) => e.what && !e.est && e.d >= from && !fdTried[e.id]).slice(0, 12);
+  if (!need.length) return;
+  fdBusy = true;
+  need.forEach((e) => (fdTried[e.id] = 1));
+  $('fdMsg').textContent = `Estimating ${need.length} meal${need.length > 1 ? 's' : ''}…`;
+  try {
+    const r = await SMP.json(
+      `You estimate nutrition for meals eaten in the Philippines. For each meal, estimate the whole order as listed (standard Philippine portions of that chain or dish; "w/ Drink" means a regular soft drink or iced tea). Meals:\n${need.map((e) => JSON.stringify({ id: e.id, place: e.brand, dishes: String(e.what).slice(0, 160) })).join('\n')}\nReply with JSON only: {"items":[{"id": string, "kcal": number, "protein_g": number, "carbs_g": number, "fat_g": number, "basis": "under 15 words"}]}`,
+      { modelTier: 'default' },
+    );
+    const est = { ...(FOOD.est || {}) };
+    for (const x of (r && r.items) || []) {
+      const e = need.find((n) => n.id === x.id);
+      if (!e || !(+x.kcal > 0)) continue;
+      est[e.id] = {
+        kcal: Math.round(+x.kcal),
+        p: Math.round(+x.protein_g || 0),
+        c: Math.round(+x.carbs_g || 0),
+        f: Math.round(+x.fat_g || 0),
+        why: String(x.basis || '').slice(0, 120),
+        of: e.what,
+      };
+    }
+    FOOD = { ...FOOD, est };
+    saveFood();
+    $('fdMsg').textContent = '';
+  } catch (e) {
+    $('fdMsg').textContent =
+      e && e.code === 'rate_limited'
+        ? 'Too many estimates at once. They will try again next time you open Food.'
+        : 'Could not get estimates just now. They will try again next time you open Food.';
+  }
+  fdBusy = false;
+  renderFood();
+}
+function saveFood() {
+  if (dbRef)
+    dbRef
+      .doc('plan/food')
+      .set(JSON.parse(JSON.stringify(FOOD)))
+      .catch(() => {});
+}
+// ┌─ Log a meal, or fix a receipt meal ──────────────────────────────────────────┐
+// │ The same sheet: a new meal saves to FOOD.log, a receipt meal to FOOD.fix.    │
+// └──────────────────────────────────────────────────────────────────────────────┘
+let fdKey = null,
+  fdSl = '';
+const fdSetSlot = (m) => {
+  fdSl = m;
+  $('fdShM')
+    .querySelectorAll('button')
+    .forEach((b) => b.classList.toggle('on', b.dataset.m === m));
+};
+function fdOpen(id) {
+  const e = id ? fdMeals().list.find((x) => x.id === id) : null;
+  if (id && !e) return;
+  fdKey = id;
+  const logged = !e || e.home;
+  $('fdShH').textContent = e ? (e.home ? 'Edit meal' : 'What did you have?') : 'Log a meal';
+  $('fdShS').textContent = e && !e.home ? `${e.brand} · ${dLbl(e.d)}, ${e.d.slice(0, 4)}${e.amt ? ' · ' + peso(e.amt).replace(/\.00$/, '') : ''}` : '';
+  $('fdShS').hidden = !$('fdShS').textContent;
+  $('fdShT').value = e ? e.what || '' : '';
+  $('fdShD').value = e ? e.d : dk(new Date());
+  $('fdShD').disabled = !logged;
+  $('fdShW').value = e && e.home ? (e.m === 'Home' ? '' : e.m) : '';
+  document.querySelector('#fdSh .fdnew').hidden = !logged;
+  $('fdShR').hidden = !e || (!e.home && !(FOOD.fix || {})[id]);
+  $('fdShR').textContent = e && !e.home ? 'Reset' : 'Delete';
+  fdSetSlot(e ? e.slot || '' : fdSlot(new Date().toTimeString().slice(0, 5)));
+  $('fdSh').hidden = false;
+  setTimeout(() => $('fdShT').focus(), 60);
+}
+const fdClose = () => {
+  $('fdSh').hidden = true;
+  fdKey = null;
+};
+$('fdShM').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-m]');
+  if (b) fdSetSlot(b.dataset.m);
+});
+$('fdShC').addEventListener('click', fdClose);
+$('fdSh').addEventListener('click', (e) => {
+  if (e.target.id === 'fdSh') fdClose();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !$('fdSh').hidden) fdClose();
+});
+$('fdShR').addEventListener('click', () => {
+  const log = { ...(FOOD.log || {}) },
+    fix = { ...(FOOD.fix || {}) };
+  delete log[fdKey];
+  delete fix[fdKey];
+  FOOD = { ...FOOD, log, fix };
+  saveFood();
+  fdClose();
+  renderFood();
+});
+$('fdShF').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const what = $('fdShT').value.trim().slice(0, 140);
+  if (!what) return $('fdShT').focus();
+  if (fdKey && fdKey[0] !== 'l') {
+    FOOD = { ...FOOD, fix: { ...(FOOD.fix || {}), [fdKey]: { what, ...(fdSl ? { m: fdSl } : {}) } } };
+  } else {
+    const id = fdKey || 'l' + Date.now(),
+      v = { d: $('fdShD').value || dk(new Date()), what };
+    if (fdSl) v.m = fdSl;
+    const w = $('fdShW').value.trim().slice(0, 60);
+    if (w) v.where = w;
+    FOOD = { ...FOOD, log: { ...(FOOD.log || {}), [id]: v } };
+  }
+  saveFood();
+  fdClose();
+  renderFood();
+});
+$('fdAdd').addEventListener('click', () => fdOpen(null));
+$('fdList').addEventListener('click', (e) => {
+  const r = e.target.closest('[data-fdm]');
+  if (r) fdOpen(r.dataset.fdm);
+});
+$('fdList').addEventListener('keydown', (e) => {
+  const r = e.target.closest('[data-fdm]');
+  if (r && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault();
+    fdOpen(r.dataset.fdm);
+  }
+});
+$('fdY').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-fdy]');
+  if (!b) return;
+  fdYr = b.dataset.fdy;
+  fdN = 40;
+  renderFood();
+});
+$('fdMore').addEventListener('click', () => {
+  fdN += 60;
+  renderFood();
+});
+// ┌─ Loading and live updates ───────────────────────────────────────────────────┐
+// │ Re-renders on plan/food changes, when you open Life, and when the sync doc   │
+// │ changes (09 calls renderFood after renderItems).                             │
+// └──────────────────────────────────────────────────────────────────────────────┘
+addEventListener('appview', (e) => {
+  try {
+    if (e.detail === 'life') renderFood();
+  } catch (x) {}
+});
+{
+  let n = 0;
+  const iv = setInterval(() => {
+    if (dbRef) {
+      clearInterval(iv);
+      dbRef.doc('plan/food').onSnapshot(
+        (sn) => {
+          if (sn.metadata && sn.metadata.fromCache && !sn.exists) return;
+          FOOD = sn.exists ? JSON.parse(JSON.stringify(sn.data())) : { log: {}, fix: {}, est: {} };
+          try {
+            renderFood();
+          } catch (e) {}
+        },
+        () => {},
+      );
+    } else if (++n > 120) clearInterval(iv);
+  }, 500);
+}
+try {
+  renderFood();
+} catch (e) {}
+// ┌─ End of the blocks opened in 10 and 09 ──────────────────────────────────────┐
+// └──────────────────────────────────────────────────────────────────────────────┘
+}
+}

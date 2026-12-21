@@ -11,7 +11,7 @@
 // ║                                                                              ║
 // ║ Title keys are norm(title): lower case, letters and digits only.             ║
 // ╟──────────────────────────────────────────────────────────────────────────────╢
-// ║ The last two } lines close the blocks opened in 10 and 09.                   ║
+// ║ Runs inside the blocks opened in 10 and 09; 12 closes them.                  ║
 // ╚══════════════════════════════════════════════════════════════════════════════╝
 let LIFE = { rate: {}, poster: {} },
   lfYr = null,
@@ -672,7 +672,3 @@ try {
   renderToday();
   renderLife();
 } catch (e) {}
-// ┌─ End of the blocks opened in 10 and 09 ──────────────────────────────────────┐
-// └──────────────────────────────────────────────────────────────────────────────┘
-}
-}
