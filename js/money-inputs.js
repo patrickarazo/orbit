@@ -1,4 +1,6 @@
-// ╔═ money-inputs.js · money field formatting ═══════════════════════════════════╗
+// ╔══════════════════════════════════════════════════════════════════════════════╗
+// ║ money-inputs.js · money field formatting                                     ║
+// ╟──────────────────────────────────────────────────────────────────────────────╢
 // ║ Runs first, from <head>, before anything else on the page.                   ║
 // ║                                                                              ║
 // ║ Turns every <input type="number"> (except #nwHS, #mLeft and data-lp) into a  ║
@@ -17,7 +19,9 @@
   window.MFMT = (n) => F.format(Math.round(+n * 100) / 100 || 0);
   const D = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value'),
     isM = (el) => el.dataset && el.dataset.money === '1';
-  // ┌─ .value without commas ────────────────────────────────────────────────────┐
+  // ┌────────────────────────────────────────────────────────────────────────────┐
+  // │ .value without commas                                                      │
+  // ├────────────────────────────────────────────────────────────────────────────┤
   // │ Reading gives digits only; setting a number while the field is not focused │
   // │ shows it formatted.                                                        │
   // └────────────────────────────────────────────────────────────────────────────┘
@@ -40,7 +44,9 @@
       D.set.call(this, v);
     },
   });
-  // ┌─ Converting fields ────────────────────────────────────────────────────────┐
+  // ┌────────────────────────────────────────────────────────────────────────────┐
+  // │ Converting fields                                                          │
+  // ├────────────────────────────────────────────────────────────────────────────┤
   // │ A MutationObserver converts number fields as they are added to the page,   │
   // │ and formats placeholders too.                                              │
   // └────────────────────────────────────────────────────────────────────────────┘
@@ -76,7 +82,8 @@
     attributes: true,
     attributeFilter: ['placeholder'],
   });
-  // ┌─ Focus in: raw digits, selected. Focus out: formatted. ────────────────────┐
+  // ┌────────────────────────────────────────────────────────────────────────────┐
+  // │ Focus in: raw digits, selected. Focus out: formatted.                      │
   // └────────────────────────────────────────────────────────────────────────────┘
   document.addEventListener('focusin', (e) => {
     const t = e.target;
@@ -97,7 +104,9 @@
       if (v !== '' && isFinite(+v)) D.set.call(t, MFMT(+v));
     }
   });
-  // ┌─ Typing ───────────────────────────────────────────────────────────────────┐
+  // ┌────────────────────────────────────────────────────────────────────────────┐
+  // │ Typing                                                                     │
+  // ├────────────────────────────────────────────────────────────────────────────┤
   // │ Money fields only take digits, one dot and up to 2 decimals.               │
   // └────────────────────────────────────────────────────────────────────────────┘
   document.addEventListener('beforeinput', (e) => {

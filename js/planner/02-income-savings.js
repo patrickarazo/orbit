@@ -1,4 +1,6 @@
-// ╔═ 02 · Income and Pay yourself first ═════════════════════════════════════════╗
+// ╔══════════════════════════════════════════════════════════════════════════════╗
+// ║ 02 · Income and Pay yourself first                                           ║
+// ╟──────────────────────────────────────────────────────────────────────────────╢
 // ║ Views: Money > Income (#money), Savings > Pay yourself first (#pyf, moved    ║
 // ║ into #save by app-shell.js)                                                  ║
 // ╟──────────────────────────────────────────────────────────────────────────────╢
@@ -19,7 +21,9 @@ try {
   if (s) for (const k in I0) if (k in s) I[k] = typeof I0[k] === 'boolean' ? !!s[k] : +s[k] || 0;
 } catch (e) {}
 $('cfM').innerHTML = MO.map((m) => `<span>${m}</span>`).join('');
-// ┌─ Money in ───────────────────────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Money in                                                                     │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ renderInc(tot): fills the Income section. Year totals, what is left after    │
 // │ savings and bills, savings rate, and the month-by-month left-over bars.      │
 // └──────────────────────────────────────────────────────────────────────────────┘
@@ -71,7 +75,9 @@ function renderInc(tot) {
     )
     .join('');
 }
-// ┌─ Helpers ────────────────────────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Helpers                                                                      │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ instMonths(): installments per month of 2027 for the chosen laptop option    │
 // │ (plan() and OPTS are in 04).                                                 │
 // └──────────────────────────────────────────────────────────────────────────────┘
@@ -90,7 +96,9 @@ function instMonths() {
     return Array(12).fill(0);
   }
 }
-// ┌─ Pay yourself first ─────────────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Pay yourself first                                                           │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ Saving slider and % presets, monthly budget after saving, and the savings    │
 // │ buckets. Savings fill the buckets in order: Hexagon minimum, then emergency  │
 // │ fund, then sinking fund, then long-term. Shows now and Dec 31, 2027.         │
@@ -231,7 +239,9 @@ function renderPyf(tot0) {
       '.';
   } else $('bWarn').textContent = '';
 }
-// ┌─ Inputs ─────────────────────────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Inputs                                                                       │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ Each one: update I or E, save, render().                                     │
 // └──────────────────────────────────────────────────────────────────────────────┘
 document.addEventListener('input', (e) => {
@@ -277,7 +287,9 @@ document.addEventListener('change', (e) => {
   }
 });
 
-// ┌─ Shared with History (03) and the cash log (05) ─────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Shared with History (03) and the cash log (05)                               │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ bars(rows, highlight): a simple horizontal bar list, [[label, value], ...].  │
 // └──────────────────────────────────────────────────────────────────────────────┘
 $('hMonL').innerHTML = MO.map((m) => `<span>${m}</span>`).join('');

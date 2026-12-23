@@ -1,4 +1,6 @@
-// ╔═ 11 · Life: movie log ═══════════════════════════════════════════════════════╗
+// ╔══════════════════════════════════════════════════════════════════════════════╗
+// ║ 11 · Life: movie log                                                         ║
+// ╟──────────────────────────────────────────────────────────────────────────────╢
 // ║ View: Life > Movies (#life)                                                  ║
 // ║ Data: MV0 movies, MVC0 cinema counter charges, POSTERS bundled poster files  ║
 // ║ (posters/), all from data/movies/                                            ║
@@ -31,7 +33,9 @@ let LIFE = { rate: {}, poster: {} },
     ASSETS = null;
   }
 })();
-// ┌─ Posters ────────────────────────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Posters                                                                      │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ pSrc(title): your uploaded poster, else the bundled file, else none (a       │
 // │ coloured tile from pHue).                                                    │
 // └──────────────────────────────────────────────────────────────────────────────┘
@@ -68,7 +72,9 @@ const norm = (s) =>
     .replace(/[^a-z0-9]/g, '');
 const dDiff = (a, b) =>
   Math.abs((new Date(a + 'T12:00:00') - new Date(b + 'T12:00:00')) / 864e5);
-// ┌─ lifeEntries(): one movie list from three places ────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ lifeEntries(): one movie list from three places                              │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ MV0 + movie tickets found in the daily log (items with mv) + counter charges │
 // │ you named. Cinema charges with no movie yet stay in cc. The same movie       │
 // │ within a day is merged; nth counts rewatches.                                │
@@ -188,7 +194,9 @@ const starHtml = (id) => {
   return `<div class="lfst" role="group" aria-label="Your rating">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-lfr="${esc(id)}|${n}" class="${n <= r ? 'on' : ''}" aria-label="${n} star${n > 1 ? 's' : ''}" aria-pressed="${n <= r}">★</button>`).join('')}</div>`;
 };
 const ENT = () => TX.c.indexOf('Entertainment & events');
-// ┌─ renderLife() ───────────────────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ renderLife()                                                                 │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ Year tabs, four stat cards, the list or the poster grid (saved under         │
 // │ LFV_KEY), monthly spend vs the Entertainment line, and the counter charges.  │
 // └──────────────────────────────────────────────────────────────────────────────┘
@@ -241,7 +249,8 @@ function renderLife() {
     `<div class="card"><span class="lbl2">At the cinema</span><b>${P(tot)}</b><small>${lfYr === 'all' ? '' : `about ${P(tot / months)} a month against the ${P(bud)} Entertainment budget`}</small></div>` +
     `<div class="card"><span class="lbl2">Snacks</span><b>${P(food)}</b><small>${paid ? Math.round((food / paid) * 100) : 0}% of booked spend · popcorn on ${L1.filter((e) => /popcorn|combo|treat/i.test(e.food.join(' '))).length} of ${L1.length}</small></div>` +
     `<div class="card"><span class="lbl2">Usual spot</span><b style="font-size:clamp(20px,2vw,24px);line-height:1.25">${esc(topB ? topB[0] : '–')}</b><small>${topB ? `${topB[1]} of ${L1.length} visits` : ''}${dc ? ` · Director's Club ${dc}×` : ''}${imax ? ` · IMAX ${imax}×` : ''}</small></div>`;
-  // ┌─ List by month ────────────────────────────────────────────────────────────┐
+  // ┌────────────────────────────────────────────────────────────────────────────┐
+  // │ List by month                                                              │
   // └────────────────────────────────────────────────────────────────────────────┘
   let html = '',
     lastM = '';
@@ -317,7 +326,8 @@ function renderLife() {
         : '';
   }
   box.innerHTML = html || '<p class="note" style="margin:0">No movies in this period.</p>';
-  // ┌─ Month bars ───────────────────────────────────────────────────────────────┐
+  // ┌────────────────────────────────────────────────────────────────────────────┐
+  // │ Month bars                                                                 │
   // └────────────────────────────────────────────────────────────────────────────┘
   const bw = $('lfB');
   if (lfYr === 'all') {
@@ -346,7 +356,9 @@ function renderLife() {
       ).join('')
     : '<p class="note" style="margin:0">None.</p>';
 }
-// ┌─ Clicks ─────────────────────────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Clicks                                                                       │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ Open in Money or History, stars, year and view, poster queue, upload or      │
 // │ remove a poster, open the sheet.                                             │
 // └──────────────────────────────────────────────────────────────────────────────┘
@@ -478,7 +490,9 @@ document.addEventListener('click', (e) => {
     saveLife();
   }
 });
-// ┌─ "Which movie" sheet ────────────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ "Which movie" sheet                                                          │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ Name a cinema counter charge. It is saved in LIFE.ident and becomes a movie. │
 // └──────────────────────────────────────────────────────────────────────────────┘
 let shKey = null,
@@ -550,7 +564,9 @@ $('lfShF').addEventListener('submit', (e) => {
   renderToday();
   lfMsg(`${t} added to your movies. Use Add poster on its card for a poster.`);
 });
-// ┌─ Saving and poster uploads ──────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Saving and poster uploads                                                    │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ shrink(file, W, H): turns a picked image into a W x H JPEG (400x600, about   │
 // │ 40-80 KB; Food photos are 400x400) before it is stored with                  │
 // │ window.claude.use("assets").                                                 │
@@ -608,7 +624,9 @@ $('lfFile').addEventListener('change', async (ev) => {
     );
   }
 });
-// ┌─ Hooks into earlier code ────────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Hooks into earlier code                                                      │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ Money -> Life: an open cinema purchase in "Where it went" gets a "See in     │
 // │ Life" button. renderItems() is wrapped to also redraw Today and Life. Then   │
 // │ the live sync of plan/life and the first draw.                               │

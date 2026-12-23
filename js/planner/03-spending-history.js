@@ -1,4 +1,6 @@
-// ╔═ 03 · Spending history ("Where it went") ════════════════════════════════════╗
+// ╔══════════════════════════════════════════════════════════════════════════════╗
+// ║ 03 · Spending history ("Where it went")                                      ║
+// ╟──────────────────────────────────────────────────────────────────────────────╢
 // ║ Views: Money > Grab and categories (#spend), History (#history)              ║
 // ║ Data: TX from data/transactions/, H (Grab totals per year) from              ║
 // ║ data/grab-by-year.json                                                       ║
@@ -34,7 +36,9 @@ try {
   HI = {};
 }
 const hr2 = (v) => Math.round(v * 100) / 100;
-// ┌─ Saving tags and splits ─────────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Saving tags and splits                                                       │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ The block below waits for the database (dbRef, set in 05) for up to 20       │
 // │ seconds, then listens to plan/htags. Changes from another device land here.  │
 // │ If the doc doesn't exist yet, local edits are uploaded once.                 │
@@ -86,7 +90,9 @@ function saveHT() {
     );
   }, 500);
 }
-// ┌─ Applying tags and splits ───────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Applying tags and splits                                                     │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ hPieces(row): one piece per split part, plus the rest, or just the row       │
 // │ itself. applyTags(): sets each row's category r[2] from TC.                  │
 // └──────────────────────────────────────────────────────────────────────────────┘
@@ -127,7 +133,9 @@ function applyTags() {
   }
 }
 applyTags();
-// ┌─ Filtering ──────────────────────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Filtering                                                                    │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ txY(): every piece in the chosen year. txF(skip): with the category /        │
 // │ merchant group / month filters applied. skip leaves one filter out so its    │
 // │ own bar list still shows every option.                                       │
@@ -164,7 +172,9 @@ function cbars(list, names, dim, cap) {
       .join('') || '<p class="note">Nothing here with these filters.</p>'
   );
 }
-// ┌─ flipList(el, render): animated re-render ───────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ flipList(el, render): animated re-render                                     │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ Re-renders a list, then slides rows from where they were to where they are   │
 // │ now, and fades new rows in. Used here and by 09.                             │
 // └──────────────────────────────────────────────────────────────────────────────┘
@@ -232,7 +242,9 @@ function flipList(el, render) {
       { duration: Math.min(550, 240 + Math.abs(h1 - h0) * 0.5), easing: E },
     );
 }
-// ┌─ One purchase row ───────────────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ One purchase row                                                             │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ Tap to open: rename, note, category, split into parts. hEdit(i, fn) changes  │
 // │ one row's HI entry, saves, redraws.                                          │
 // └──────────────────────────────────────────────────────────────────────────────┘
@@ -341,7 +353,9 @@ document.addEventListener('click', (e) => {
     });
   }
 });
-// ┌─ hist2(): redraw the History section ────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ hist2(): redraw the History section                                          │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ Year tabs, totals, category / merchant / month bar lists (click to filter),  │
 // │ the Grab summary from H, then the breakdown and the purchase list.           │
 // └──────────────────────────────────────────────────────────────────────────────┘
@@ -395,7 +409,9 @@ function hist2() {
       return `<div><span>${y === '2026' ? '2026 to Dec 12' : y}</span><b>${peso(x.food + x.car)}</b><span>${x.orders} food orders, avg ${peso(x.food / x.orders)} with tips · ${x.rides} rides, ${peso(x.car)}</span></div>`;
     })
     .join('');
-  // ┌─ Breakdown ────────────────────────────────────────────────────────────────┐
+  // ┌────────────────────────────────────────────────────────────────────────────┐
+  // │ Breakdown                                                                  │
+  // ├────────────────────────────────────────────────────────────────────────────┤
   // │ The filters you picked, a bar list one level down (groups, or the          │
   // │ merchants inside one group) with a category picker, then the purchases.    │
   // └────────────────────────────────────────────────────────────────────────────┘
@@ -467,7 +483,8 @@ function hist2() {
   $('bdMore').textContent = HY.all ? 'Show fewer' : `Show all ${rows.length}`;
   $('bdN').textContent = `${rows.length} purchase${rows.length === 1 ? '' : 's'} · ${peso(t)}`;
 }
-// ┌─ Inputs: filters, tags, sort, show all ──────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Inputs: filters, tags, sort, show all                                        │
 // └──────────────────────────────────────────────────────────────────────────────┘
 const hset = (dim, v) => {
   HY.f[dim] = HY.f[dim] === v ? null : v;

@@ -1,9 +1,13 @@
-// ╔═ constants.js · names and values the code relies on ═════════════════════════╗
+// ╔══════════════════════════════════════════════════════════════════════════════╗
+// ║ constants.js · names and values the code relies on                           ║
+// ╟──────────────────────────────────────────────────────────────────────────────╢
 // ║ First file of the planner block, so every file can use these.                ║
 // ║ Not settings: change these only together with the code that reads them.      ║
 // ║ Settings are in config/*.json, starting values in data/defaults/*.json.      ║
 // ╚══════════════════════════════════════════════════════════════════════════════╝
-// ┌─ Months ─────────────────────────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Months                                                                       │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ MN: Jan...Dec. MNL: January...December. MO: J F M ... (chart labels).        │
 // └──────────────────────────────────────────────────────────────────────────────┘
 const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -22,7 +26,9 @@ const MNL = [
   'December',
 ];
 const MO = MN.map((m) => m[0]);
-// ┌─ Browser storage keys (localStorage) ────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Browser storage keys (localStorage)                                          │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ Changing a key makes the browser forget what it saved under the old one. The │
 // │ database copy is in plan/main and the other docs (see 05).                   │
 // │                                                                              │
@@ -44,7 +50,9 @@ const AKEY = 'budget2027.actuals.v1',
   CKEY = 'budget2027.cash.v1';
 const MCV_KEY = 'mcView';
 const LFV_KEY = 'lfView';
-// ┌─ Payday chart (08) ──────────────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Payday chart (08)                                                            │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ MCS: the stacked series, key k, name n, colour c (a CSS variable from        │
 // │ base.css).                                                                   │
 // │ MCNOTE: the note under the chart for each view.                              │
@@ -60,7 +68,9 @@ const MCNOTE = {
   run: 'What you would have if every payday’s leftover carries to the next one, starting from zero in January. Below the line means the year so far has paid out more than it took in.',
   mix: 'What each payday pays: bills, installments, fixed savings and Net Cash, with that payday’s take-home as the black tick.',
 };
-// ┌─ Free cash items (09) ───────────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Free cash items (09)                                                         │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ LIM: items shown before "Show more".                                         │
 // └──────────────────────────────────────────────────────────────────────────────┘
 const LIM = 8;

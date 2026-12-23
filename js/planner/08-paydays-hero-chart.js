@@ -1,4 +1,6 @@
-// ╔═ 08 · Payday dates, payday chart, first render ══════════════════════════════╗
+// ╔══════════════════════════════════════════════════════════════════════════════╗
+// ║ 08 · Payday dates, payday chart, first render                                ║
+// ╟──────────────────────────────────────────────────────────────────────────────╢
 // ║ View: Money > 2027 plan, the "2027 payday by payday" chart (#mc)             ║
 // ╟──────────────────────────────────────────────────────────────────────────────╢
 // ║ Defines:                                                                     ║
@@ -12,7 +14,9 @@
 // ║ The last lines call hist2() and render(): the first full draw of the page.   ║
 // ║ 09 to 11 load after this and hook into render() by wrapping it.              ║
 // ╚══════════════════════════════════════════════════════════════════════════════╝
-// ┌─ 2027 paydays ───────────────────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ 2027 paydays                                                                 │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ One working day before the 15th and before the last day of the month,        │
 // │ skipping weekends and the holidays in Proclamation 1427 (HOL27,              │
 // │ config/paydays.json; Eid dates not yet proclaimed).                          │
@@ -34,7 +38,9 @@ const PD = MN.flatMap((m, i) =>
     return { i, h, d, day: d.getDate(), n: m + ' ' + d.getDate() };
   }),
 );
-// ┌─ Dec 2026 trial paydays (PRE26, config/paydays.json) ────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Dec 2026 trial paydays (PRE26, config/paydays.json)                          │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ The last 2026 paydays (Dec 29: Dec 30-31 are holidays) start the check-ins   │
 // │ and weekly calendar; what's left carries into 2027. Dates are text in the    │
 // │ JSON, turned into Dates here.                                                │
@@ -62,7 +68,9 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('#sh26');
   if (b) setShow26(!(CK[0] && CK[0].pre));
 });
-// ┌─ mcData(): one entry per 2027 payday ────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ mcData(): one entry per 2027 payday                                          │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ {seg: [bills, installments, savings, Net Cash], inc income that payday, dir  │
 // │ direct transfer, tot sum of seg}. 13th month pay comes on the Nov month-end  │
 // │ payday; bonus on the Sep mid-month one; allowance on the Sep month-end one.  │
@@ -100,7 +108,9 @@ function mcData() {
     return { seg, inc, dir, tot: seg.reduce((a, b) => a + b, 0) };
   });
 }
-// ┌─ Drawing the chart ──────────────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Drawing the chart                                                            │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ Three views (#mcV buttons, saved under MCV_KEY): "left" = what each payday   │
 // │ has left, "run" = running balance, "mix" = what each payday pays, drawn by   │
 // │ drawMix().                                                                   │
@@ -149,7 +159,8 @@ function drawMix() {
     if (!PD[k].h)
       o += `<text x="${cx + cw / 2}" y="${h - 2}" text-anchor="middle">${MN[PD[k].i]}</text>`;
   });
-  // ┌─ Income as a step line: one flat segment per payday ───────────────────────┐
+  // ┌────────────────────────────────────────────────────────────────────────────┐
+  // │ Income as a step line: one flat segment per payday                         │
   // └────────────────────────────────────────────────────────────────────────────┘
   o += d
     .map(
@@ -301,7 +312,8 @@ document.addEventListener('click', (e) => {
   mcHover = -1;
   drawMC();
 });
-// ┌─ Hover tooltip ──────────────────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Hover tooltip                                                                │
 // └──────────────────────────────────────────────────────────────────────────────┘
 function mcTip(i, ev) {
   const t = $('mcT');
@@ -344,7 +356,9 @@ $('mcS').addEventListener('pointerleave', () => {
   mcTip(-1);
 });
 new ResizeObserver(() => drawMC()).observe($('mcS'));
-// ┌─ Start-up: first draw ───────────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Start-up: first draw                                                         │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ History year tabs, then the first hist2() and render().                      │
 // └──────────────────────────────────────────────────────────────────────────────┘
 document.addEventListener('click', (e) => {

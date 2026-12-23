@@ -1,4 +1,6 @@
-// ╔═ 05 · Actuals, cash log, database sync ══════════════════════════════════════╗
+// ╔══════════════════════════════════════════════════════════════════════════════╗
+// ║ 05 · Actuals, cash log, database sync                                        ║
+// ╟──────────────────────────────────────────────────────────────────────────────╢
 // ║ View: Money > Actuals and cash (#actual)                                     ║
 // ╟──────────────────────────────────────────────────────────────────────────────╢
 // ║ Defines:                                                                     ║
@@ -15,7 +17,9 @@ let A = {},
   cur = Math.min(11, new Date().getFullYear() > 2026 ? new Date().getMonth() : 0),
   dbRef = null,
   planLoaded = false;
-// ┌─ Monthly actuals ────────────────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Monthly actuals                                                              │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ mk(i): "2027-01"... mAct(i): that month's actual total, or null if nothing   │
 // │ is logged. The Cash line comes from the cash log's withdrawals, not from     │
 // │ typing.                                                                      │
@@ -138,7 +142,9 @@ function renderLog() {
   $('lfD').className = any ? (fd > 0 ? 'up' : 'dn') : '';
   drawLC();
 }
-// ┌─ Saving actuals ─────────────────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Saving actuals                                                               │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ queue(path, fn): waits 700ms after the last change to a doc before writing   │
 // │ it.                                                                          │
 // └──────────────────────────────────────────────────────────────────────────────┘
@@ -194,7 +200,9 @@ document.addEventListener('click', (e) => {
   }
 });
 
-// ┌─ Cash log ───────────────────────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Cash log                                                                     │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ Entry: {id, k: "w" withdrawal | "s" spend, amt, d "2027-MM-DD", t time       │
 // │ added, note, cat}. CATS (config/buckets.json) are the spend categories.      │
 // │ Withdrawals set the Cash line's actual; spends show where the cash went.     │
@@ -340,7 +348,9 @@ document.addEventListener('click', (e) => {
     $('cMsg').textContent = 'Restored.';
   }
 });
-// ┌─ Database sync ──────────────────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Database sync                                                                │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ Connects with window.claude.use("db"). Until it connects (or outside         │
 // │ claude.ai), everything is saved in this browser only.                        │
 // │                                                                              │

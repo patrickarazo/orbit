@@ -1,4 +1,6 @@
-// ╔═ details-anim.js · fold-out animation ═══════════════════════════════════════╗
+// ╔══════════════════════════════════════════════════════════════════════════════╗
+// ║ details-anim.js · fold-out animation                                         ║
+// ╟──────────────────────────────────────────────────────────────────────────────╢
 // ║ Runs last. Smooth open and close for fold-out groups: <details class="bsg">  ║
 // ║ with a <div class="bsb"> body, as in Net worth. Skipped when the system asks ║
 // ║ for reduced motion.                                                          ║
