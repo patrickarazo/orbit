@@ -1,4 +1,6 @@
-// ╔═ 10 · Today view ════════════════════════════════════════════════════════════╗
+// ╔══════════════════════════════════════════════════════════════════════════════╗
+// ║ 10 · Today view                                                              ║
+// ╟──────────────────────────────────────────────────────────────────────────────╢
 // ║ View: Today > Today (#today)                                                 ║
 // ║                                                                              ║
 // ║ Opens a second { block, which closes at the end of 11-life-movies.js. That   ║
@@ -6,7 +8,9 @@
 // ║ load in between (MV0, MVC0, POSTERS).                                        ║
 // ╚══════════════════════════════════════════════════════════════════════════════╝
 {
-  // ┌─ Jumping to other views ───────────────────────────────────────────────────┐
+  // ┌────────────────────────────────────────────────────────────────────────────┐
+  // │ Jumping to other views                                                     │
+  // ├────────────────────────────────────────────────────────────────────────────┤
   // │ goItem(day, id): opens a purchase in the Free cash list, in the right      │
   // │ payday period.                                                             │
   // └────────────────────────────────────────────────────────────────────────────┘
@@ -31,7 +35,9 @@
   }
   const isCinema = (x) =>
     !!x.mv || (x.b === 'ent' && /cinema|theat|snacktime|imax/i.test(String(x.src || '')));
-  // ┌─ renderToday() ────────────────────────────────────────────────────────────┐
+  // ┌────────────────────────────────────────────────────────────────────────────┐
+  // │ renderToday()                                                              │
+  // ├────────────────────────────────────────────────────────────────────────────┤
   // │ Greeting, spent today, left this payday period (same sum as Free cash in   │
   // │ 07), a per-day pace, the next payday, the latest purchases and the last    │
   // │ movie watched.                                                             │
@@ -118,7 +124,8 @@
       $('tdPay').textContent = '–';
       $('tdPayS').textContent = '';
     }
-    // ┌─ Latest 6 purchases across the daily log (cinema ones open Life) ────────┐
+    // ┌──────────────────────────────────────────────────────────────────────────┐
+    // │ Latest 6 purchases across the daily log (cinema ones open Life)          │
     // └──────────────────────────────────────────────────────────────────────────┘
     const all = [];
     for (const d of Object.keys(LOG.days || {})) for (const x of dayItems(d)) all.push({ d, x });
@@ -134,7 +141,8 @@
           })
           .join('')
       : '<p class="note" style="margin:0">Nothing logged yet. The nightly email sync fills this in.</p>';
-    // ┌─ Life card: the last movie watched ──────────────────────────────────────┐
+    // ┌──────────────────────────────────────────────────────────────────────────┐
+    // │ Life card: the last movie watched                                        │
     // └──────────────────────────────────────────────────────────────────────────┘
     const es = lifeEntries().list,
       y = String(today.getFullYear()),

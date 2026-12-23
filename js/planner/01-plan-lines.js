@@ -1,4 +1,6 @@
-// ╔═ 01 · 2027 plan: budget lines and render() ══════════════════════════════════╗
+// ╔══════════════════════════════════════════════════════════════════════════════╗
+// ║ 01 · 2027 plan: budget lines and render()                                    ║
+// ╟──────────────────────────────────────────────────────────────────────────────╢
 // ║ View: Money > 2027 plan (#plan)                                              ║
 // ╟──────────────────────────────────────────────────────────────────────────────╢
 // ║ From config/plan-lines.json:                                                 ║
@@ -19,7 +21,9 @@
 // ║ That works because they only run once everything has loaded: the first       ║
 // ║ render() call is at the end of 08.                                           ║
 // ╚══════════════════════════════════════════════════════════════════════════════╝
-// ┌─ Saved plan, undo, helpers ──────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Saved plan, undo, helpers                                                    │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ S starts as the draft (each line's p), then the saved plan is laid on top.   │
 // │ hist: undo stack of earlier S copies, at most 100.                           │
 // └──────────────────────────────────────────────────────────────────────────────┘
@@ -39,7 +43,9 @@ const peso = (n) =>
   });
 const oldTotal = L.reduce((a, l) => a + l.o, 0);
 
-// ┌─ Changing a line ────────────────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Changing a line                                                              │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ set(id, v, push): rounds, pushes an undo step (unless push is false), saves, │
 // │ then render().                                                               │
 // └──────────────────────────────────────────────────────────────────────────────┘
@@ -60,7 +66,9 @@ function set(id, v, push = true) {
   render();
 }
 
-// ┌─ Line rows (built once) ─────────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Line rows (built once)                                                       │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ One row per line, grouped, except the Grab group (it has its own cards).     │
 // │ Each row: name + note, 2026 vs plan bars, slider r-<id>, number box n-<id>,  │
 // │ difference d-<id>. render() fills in the values.                             │
@@ -84,7 +92,9 @@ $('lines').innerHTML = groups
   )
   .join('');
 
-// ┌─ Grab cards: presets and history bars ───────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Grab cards: presets and history bars                                         │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ HF / HC (data/grab-2026-by-month.json): GrabFood and GrabCar per month in    │
 // │ 2026. drawHist() marks the months over the cap.                              │
 // └──────────────────────────────────────────────────────────────────────────────┘
@@ -109,7 +119,9 @@ function drawHist(el, data, cap) {
     `<p class="capline" style="bottom:${(cap / mx) * 100}%"><span>cap ${peso(cap)}</span></p>`;
 }
 
-// ┌─ Payday helpers (used by 07, 08, 09) ────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Payday helpers (used by 07, 08, 09)                                          │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ Two paydays a month. h = 0 is mid-month, h = 1 is month-end. The settings    │
 // │ live in E.cut (see 07); these are here because render() needs them.          │
 // │                                                                              │
@@ -138,7 +150,9 @@ function fundMode() {
   }
 }
 const isDir = (id) => DIRECT.includes(id);
-// ┌─ Subscriptions ──────────────────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Subscriptions                                                                │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ Tracked one by one and paid from the set-aside fund through the card bills.  │
 // │ SUBS0 (data/defaults/subscriptions.json): the starting list. SUBS: the live  │
 // │ list, replaced by the saved one from plan/subs once the database connects    │
@@ -153,7 +167,9 @@ const subOn = (x, y, m) => {
   if (x.every === 'y') return m === (+x.mon || 1) - 1;
   return true;
 };
-// ┌─ Where a subscription's charge lands ────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Where a subscription's charge lands                                          │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ Debit: taken from the account that day. Card: on the next statement, paid by │
 // │ its due date.                                                                │
 // │ subRoute(x, y, m): charge date, statement, due date and which payday covers  │
@@ -276,7 +292,9 @@ const subMonthly = () =>
   }
 }
 
-// ┌─ Payday maths ───────────────────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Payday maths                                                                 │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ dirAmt(h): direct transfers from payday h (the house share to Mom).          │
 // │ fundSplit(T): splits a monthly set-aside total T across the two paydays so   │
 // │ both are left with about the same, or 50/50 when fund mode is "even".        │
@@ -312,7 +330,9 @@ function bud() {
     return L.reduce((a, l) => a + S[l.id], 0);
   }
 }
-// ┌─ render(): the main redraw ──────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ render(): the main redraw                                                    │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ Headline figures, the stacked bar, Grab cards and every line row, then each  │
 // │ other section's own render, if it has been built: renderLoan, renderInst,    │
 // │ renderEnd, renderCut (which redraws all of 07), drawMC, renderHealth,        │
@@ -397,7 +417,9 @@ function render() {
   }
 }
 
-// ┌─ Inputs: sliders, number boxes, presets, undo, reset, copy ──────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Inputs: sliders, number boxes, presets, undo, reset, copy                    │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ A whole slider drag counts as one undo step (dragStart). Listeners sit on    │
 // │ document, so they work for rows built later.                                 │
 // └──────────────────────────────────────────────────────────────────────────────┘

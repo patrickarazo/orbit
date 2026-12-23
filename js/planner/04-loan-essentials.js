@@ -1,4 +1,6 @@
-// ╔═ 04 · Loan, emergency fund, installments ════════════════════════════════════╗
+// ╔══════════════════════════════════════════════════════════════════════════════╗
+// ║ 04 · Loan, emergency fund, installments                                      ║
+// ╟──────────────────────────────────────────────────────────────────────────────╢
 // ║ Views: Savings > Loan and essentials (#loan), Loan payoff (#amort); Money >  ║
 // ║ Installments (#inst)                                                         ║
 // ╟──────────────────────────────────────────────────────────────────────────────╢
@@ -50,7 +52,9 @@ try {
     if (Array.isArray(s.lp)) E.lp = s.lp;
   }
 } catch (e) {}
-// ┌─ saveE(): save E here and to the database ───────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ saveE(): save E here and to the database                                     │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ Call it after any change to E. savePlan() is defined in 05; before then the  │
 // │ database part is skipped.                                                    │
 // └──────────────────────────────────────────────────────────────────────────────┘
@@ -62,7 +66,9 @@ const saveE = () => {
     savePlan();
   } catch (e) {}
 };
-// ┌─ Lump sums and the emergency fund target ────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Lump sums and the emergency fund target                                      │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ lumps(): loan lump sums [{a amount, m month number from Jan 2027}].          │
 // │ EVD (config/loan.json): the "basics" groups (food, getting around, health).  │
 // │ essM(): ticked essentials a month. mandM(k): must-pays in month k            │
@@ -125,7 +131,9 @@ const tdLbl = () => {
     MN[d.getMonth()] + ' ' + d.getDate() + (d.getFullYear() !== 2027 ? ', ' + d.getFullYear() : '')
   );
 };
-// ┌─ Housing loan (Pag-IBIG) ────────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Housing loan (Pag-IBIG)                                                      │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ Terms from config/loan.json. BASE = the as-is payoff. The full payment goes  │
 // │ to Pag-IBIG; S.loan is only your share of it.                                │
 // └──────────────────────────────────────────────────────────────────────────────┘
@@ -148,7 +156,9 @@ const ym = (m) => {
   const d = new Date(2027, 0 + m - 1, 1);
   return d.toLocaleString('en-US', { month: 'short', year: 'numeric' });
 };
-// ┌─ Loan and essentials section ────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Loan and essentials section                                                  │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ Essentials checkboxes and lump-sum presets are built once. renderLoan()      │
 // │ fills the emergency-fund meter and the payoff figures.                       │
 // └──────────────────────────────────────────────────────────────────────────────┘
@@ -248,7 +258,9 @@ function renderLoan() {
     }
 }
 
-// ┌─ Loan payoff chart (#amort) ─────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Loan payoff chart (#amort)                                                   │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ amSched(balance, payment, lumps): one row a month {m, i interest, p          │
 // │ principal, l lump, b balance after}.                                         │
 // │ renderAm(): balance line (dashed = as is), yearly principal/interest bars,   │
@@ -316,7 +328,8 @@ function renderAm() {
   $('amNote').textContent =
     `Your share only decides who pays; the full ${peso(LP)} goes to Pag-IBIG either way, so raising your share doesn't change the payoff date. Only paying more than ${peso(LP)} a month, or a lump sum, shortens it.`;
   $('amSum').textContent = `${amLbl(1)} to ${amLbl(n)}`;
-  // ┌─ Balance chart ────────────────────────────────────────────────────────────┐
+  // ┌────────────────────────────────────────────────────────────────────────────┐
+  // │ Balance chart                                                              │
   // └────────────────────────────────────────────────────────────────────────────┘
   const w = sv.clientWidth,
     h = sv.clientHeight || 300,
@@ -383,7 +396,8 @@ function renderAm() {
     t.style.left = Math.max(0, x) + 'px';
     t.style.top = '10px';
   };
-  // ┌─ Yearly bars ──────────────────────────────────────────────────────────────┐
+  // ┌────────────────────────────────────────────────────────────────────────────┐
+  // │ Yearly bars                                                                │
   // └────────────────────────────────────────────────────────────────────────────┘
   const ys = {};
   for (const x of cur) {
@@ -474,7 +488,9 @@ document.addEventListener('click', (e) => {
     render();
   }
 });
-// ┌─ Lump sums list ─────────────────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Lump sums list                                                               │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ Each lump sum shows what it saves on its own: the schedule is run once with  │
 // │ it and once without.                                                         │
 // └──────────────────────────────────────────────────────────────────────────────┘
@@ -560,7 +576,9 @@ document.addEventListener('change', (e) => {
   render();
 });
 
-// ┌─ Installments: life plans, laptop options (#inst) ───────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Installments: life plans, laptop options (#inst)                             │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ OPTS (config/laptop-options.json). Each option: price, and either term       │
 // │ (months at 0%) with a start month, or cash:true. start "after" waits until   │
 // │ the Mac mini installment ends.                                               │
@@ -685,7 +703,9 @@ function renderInst() {
   $('ends').innerHTML =
     items.join('') || '<div class="end"><span>No installments</span><span></span></div>';
 }
-// ┌─ St. Peter life plans card ──────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ St. Peter life plans card                                                    │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ One row per plan in E.lp, built once; the payments-left box is the only      │
 // │ thing to edit. Shows what is left to pay and when the money frees up.        │
 // └──────────────────────────────────────────────────────────────────────────────┘

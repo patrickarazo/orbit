@@ -1,4 +1,6 @@
-// ╔═ 07 · Payday budget and what each payday pays ═══════════════════════════════╗
+// ╔══════════════════════════════════════════════════════════════════════════════╗
+// ║ 07 · Payday budget and what each payday pays                                 ║
+// ╟──────────────────────────────────────────────────────────────────────────────╢
 // ║ Views: Money > Payday budget (#cutoff), Credit cards (#cards); Today >       ║
 // ║ Payday check-ins (#checkin), Free cash (#week)                               ║
 // ╟──────────────────────────────────────────────────────────────────────────────╢
@@ -17,7 +19,9 @@
 // ║ E.cut = {pay5, pay20, nc, svs ("p" by payday size | "h" half each), fund, on ║
 // ║ {lineId: ticked}, when {lineId: a|b|s}}                                      ║
 // ╚══════════════════════════════════════════════════════════════════════════════╝
-// ┌─ What's left each payday (#cutoff) ──────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ What's left each payday (#cutoff)                                            │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ cutRows(): every line plus Installments. buildCut() makes the rows once;     │
 // │ renderCut() fills them and then redraws the rest of this file: check-ins,    │
 // │ fund, bills, weeks and cards.                                                │
@@ -219,7 +223,9 @@ const cutSave = () => {
   saveE();
   render();
 };
-// ┌─ Payday check-ins (#checkin) ────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Payday check-ins (#checkin)                                                  │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ E.chk[paydayId] = {r received, s to savings, m to Mom, f to the fund}. A     │
 // │ blank box means "as planned". ckPlan() gets the plan per payday from         │
 // │ mcData() (08).                                                               │
@@ -230,7 +236,9 @@ const ckPl = (P, k) => {
   const x = P[CK[+k].pk],
     c = CK[+k];
   if (!x || !c.pre || !cutOn('inst')) return x;
-  // ┌─ Dec 2026 trial paydays ───────────────────────────────────────────────────┐
+  // ┌────────────────────────────────────────────────────────────────────────────┐
+  // │ Dec 2026 trial paydays                                                     │
+  // ├────────────────────────────────────────────────────────────────────────────┤
   // │ They borrow December 2027's plan; swap in the installments actually        │
   // │ running now.                                                               │
   // └────────────────────────────────────────────────────────────────────────────┘
@@ -320,7 +328,8 @@ function renderCk() {
     nRows++;
     if (has) logged++;
     const got = (f) => a[f] != null && a[f] !== '';
-    // ┌─ Only what was actually typed counts here ───────────────────────────────┐
+    // ┌──────────────────────────────────────────────────────────────────────────┐
+    // │ Only what was actually typed counts here                                 │
     // └──────────────────────────────────────────────────────────────────────────┘
     if (got('s')) {
       tot.sv[0] += sv;
@@ -395,7 +404,9 @@ function renderCk() {
       : '');
 }
 
-// ┌─ Credit cards (#cards) ──────────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Credit cards (#cards)                                                        │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ CCS (config/cards.json): statement around day sd of each month. Due: dueDay, │
 // │ dueMonths months later (UB the 28th of the same month, RCBC the 4th of the   │
 // │ next, from the Dec 2026 e-statements). c.due(y, m) is built from those       │
@@ -559,7 +570,9 @@ document.addEventListener('click', (e) => {
   $('wkGrid').innerHTML = '';
   renderWk();
 });
-// ┌─ What the set-aside fund covers (#fundBox) ──────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ What the set-aside fund covers (#fundBox)                                    │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ Hidden when fund mode is "off". Lists what goes in (bills, installments,     │
 // │ subscriptions, sinking pots) and what doesn't.                               │
 // └──────────────────────────────────────────────────────────────────────────────┘
@@ -677,7 +690,9 @@ function renderFund() {
     return `<div><b>${m}</b>${peso(fa)} · ${peso(fb)}</div>`;
   }).join('');
 }
-// ┌─ Bills checklist, per month ─────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Bills checklist, per month                                                   │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ E.paid["YYYY-MM"][itemId] = true. Split bills get a tick per payday          │
 // │ (itemId.a / itemId.b).                                                       │
 // └──────────────────────────────────────────────────────────────────────────────┘
@@ -688,7 +703,9 @@ function blItems(y, m) {
       (r) => cutOn(r.id) && r.v && !['tech', 'ppl', 'travel', 'style'].includes(r.id),
     ),
     it = [];
-  // ┌─ Utilities split by account ───────────────────────────────────────────────┐
+  // ┌────────────────────────────────────────────────────────────────────────────┐
+  // │ Utilities split by account                                                 │
+  // ├────────────────────────────────────────────────────────────────────────────┤
   // │ Meralco by each meter's share of usage (Room B ~124, Ground Floor ~118, 2A │
   // │ ~82 kWh a month); water evenly.                                            │
   // └────────────────────────────────────────────────────────────────────────────┘
@@ -893,7 +910,9 @@ document.addEventListener('click', (e) => {
   blM = [y, m];
   renderBills();
 });
-// ┌─ Free cash, week by week (#week) ────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Free cash, week by week (#week)                                              │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ E.spend["YYYY-MM-DD"] = what was spent that day from free cash (typed, or    │
 // │ the total of the logged items in 09).                                        │
 // │ Free cash = received - savings - Mom - fund - half of Net Cash, spread       │
@@ -957,7 +976,8 @@ function renderWk() {
     `${days.length} days · ${peso(free)} free cash · about ${peso(per * 7)} a week` + instNote(x);
   $('wkPrev').disabled = wkP === 0;
   $('wkNext').disabled = wkP === CK.length - 1;
-  // ┌─ Group into Mon-Sun weeks ─────────────────────────────────────────────────┐
+  // ┌────────────────────────────────────────────────────────────────────────────┐
+  // │ Group into Mon-Sun weeks                                                   │
   // └────────────────────────────────────────────────────────────────────────────┘
   const weeks = [];
   for (const d of days) {
@@ -1023,7 +1043,9 @@ function renderWk() {
       : `You're ${peso(budToDate - spentAll)} under the even pace for today. The line marks where you'd be at an even pace.`
     : 'Free cash comes from the payday check-in when you log one, otherwise from the plan.';
 }
-// ┌─ Inputs for this file ───────────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Inputs for this file                                                         │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ Week arrows, day amounts, check-in boxes, tick boxes, a/b/split buttons,     │
 // │ fund mode, savings split, pay amounts and Net Cash.                          │
 // └──────────────────────────────────────────────────────────────────────────────┘

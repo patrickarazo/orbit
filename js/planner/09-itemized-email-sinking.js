@@ -1,4 +1,6 @@
-// ╔═ 09 · Daily purchases, email check, sinking funds, subs ═════════════════════╗
+// ╔══════════════════════════════════════════════════════════════════════════════╗
+// ║ 09 · Daily purchases, email check, sinking funds, subs                       ║
+// ╟──────────────────────────────────────────────────────────────────────────────╢
 // ║ Views: Today > Free cash items (#itList); Money > Sinking funds (#sinking)   ║
 // ╟──────────────────────────────────────────────────────────────────────────────╢
 // ║ Opens a { block that only closes at the very end of 11-life-movies.js. So 10 ║
@@ -14,7 +16,9 @@
 // ║ FUNDS, SHORT names, POTS and SRV come from config/buckets.json.              ║
 // ╚══════════════════════════════════════════════════════════════════════════════╝
 {
-  // ┌─ Buckets and helpers ──────────────────────────────────────────────────────┐
+  // ┌────────────────────────────────────────────────────────────────────────────┐
+  // │ Buckets and helpers                                                        │
+  // ├────────────────────────────────────────────────────────────────────────────┤
   // │ BKT: every bucket you can put an item in. Dates and times are Manila time  │
   // │ (+8h). guess(): picks a bucket from the merchant name.                     │
   // └────────────────────────────────────────────────────────────────────────────┘
@@ -26,7 +30,9 @@
     ...FUNDS,
   ];
   const bName = (id) => (BKT.find((b) => b.id === id) || { n: 'Unsorted' }).n;
-  // ┌─ offFree(bucket) ──────────────────────────────────────────────────────────┐
+  // ┌────────────────────────────────────────────────────────────────────────────┐
+  // │ offFree(bucket)                                                            │
+  // ├────────────────────────────────────────────────────────────────────────────┤
   // │ An item comes out of free cash unless its bucket is a fund or a line set   │
   // │ aside on payday.                                                           │
   // └────────────────────────────────────────────────────────────────────────────┘
@@ -85,7 +91,8 @@
     r2(
       items.reduce((t, x) => t + pieces(x).reduce((u, p) => u + (offFree(p.b) ? 0 : p.amt), 0), 0),
     );
-  // ┌─ Saving the day log ───────────────────────────────────────────────────────┐
+  // ┌────────────────────────────────────────────────────────────────────────────┐
+  // │ Saving the day log                                                         │
   // └────────────────────────────────────────────────────────────────────────────┘
   async function saveLog() {
     if (!dbRef) return;
@@ -93,7 +100,9 @@
       await dbRef.doc('plan/spendsync').set(JSON.parse(JSON.stringify(LOG)));
     } catch (e) {}
   }
-  // ┌─ commitDay(d) ─────────────────────────────────────────────────────────────┐
+  // ┌────────────────────────────────────────────────────────────────────────────┐
+  // │ commitDay(d)                                                               │
+  // ├────────────────────────────────────────────────────────────────────────────┤
   // │ You changed the list for day d: the list becomes the day's total,          │
   // │ E.spend[d] (see 07).                                                       │
   // └────────────────────────────────────────────────────────────────────────────┘
@@ -114,7 +123,9 @@
     saveLog();
     renderWk();
   }
-  // ┌─ "Check email now" ────────────────────────────────────────────────────────┐
+  // ┌────────────────────────────────────────────────────────────────────────────┐
+  // │ "Check email now"                                                          │
+  // ├────────────────────────────────────────────────────────────────────────────┤
   // │ Through window.claude.use("mcp") and the Gmail connector SRV: looks for    │
   // │ Grab receipts and MariBank debit and QR alerts from the last 4 days and    │
   // │ keeps the last 3. It reads the amounts and drops a MariBank charge that    │
@@ -362,7 +373,9 @@
     B.disabled = false;
   }
 
-  // ┌─ Sinking pots ─────────────────────────────────────────────────────────────┐
+  // ┌────────────────────────────────────────────────────────────────────────────┐
+  // │ Sinking pots                                                               │
+  // ├────────────────────────────────────────────────────────────────────────────┤
   // │ POTS: lines that build up each payday and can be spent from later:         │
   // │ gadgets, gifts, travel, fashion. Balance = paid in so far - items charged  │
   // │ to it.                                                                     │
@@ -404,7 +417,9 @@
     saveE();
     renderWk();
   });
-  // ┌─ Free cash items list (#itList) ───────────────────────────────────────────┐
+  // ┌────────────────────────────────────────────────────────────────────────────┐
+  // │ Free cash items list (#itList)                                             │
+  // ├────────────────────────────────────────────────────────────────────────────┤
   // │ itemRow(): one item; tap to open and rename, change bucket, split or       │
   // │ delete. renderItems(): totals, day chips, rows (LIM at first, then "Show   │
   // │ more"), add-item form.                                                     │
@@ -498,7 +513,8 @@
       withItems = days.filter((d) => dayItems(d).length),
       todayK = dk(new Date());
     if (selDay && !days.includes(selDay)) selDay = null;
-    // ┌─ Totals ─────────────────────────────────────────────────────────────────┐
+    // ┌──────────────────────────────────────────────────────────────────────────┐
+    // │ Totals                                                                   │
     // └──────────────────────────────────────────────────────────────────────────┘
     let fc = 0;
     const fund = {},
@@ -526,7 +542,8 @@
             .map(([b, v]) => `<div><span>${esc(bName(b))}</span><span>${peso(v)}</span></div>`)
             .join('')}</div>`
         : '');
-    // ┌─ Day chips ──────────────────────────────────────────────────────────────┐
+    // ┌──────────────────────────────────────────────────────────────────────────┐
+    // │ Day chips                                                                │
     // └──────────────────────────────────────────────────────────────────────────┘
     $('itChips').innerHTML = withItems.length
       ? `<button type="button" class="chip${selDay ? '' : ' on'}" data-itday="">All</button>` +
@@ -539,7 +556,8 @@
           )
           .join('')
       : '';
-    // ┌─ Rows ───────────────────────────────────────────────────────────────────┐
+    // ┌──────────────────────────────────────────────────────────────────────────┐
+    // │ Rows                                                                     │
     // └──────────────────────────────────────────────────────────────────────────┘
     const show = selDay ? [selDay] : withItems.slice().reverse();
     if (addDay && !show.includes(addDay)) show.unshift(addDay);
@@ -729,7 +747,9 @@
     commitDay(d);
   });
 
-  // ┌─ Sinking funds section (#sinking) ─────────────────────────────────────────┐
+  // ┌────────────────────────────────────────────────────────────────────────────┐
+  // │ Sinking funds section (#sinking)                                           │
+  // ├────────────────────────────────────────────────────────────────────────────┤
   // │ potStat(id): in, out, left and the items charged to a pot.                 │
   // │ renderSinking(): the main set-aside fund tile plus one ring tile per pot.  │
   // └────────────────────────────────────────────────────────────────────────────┘
@@ -827,7 +847,9 @@
     el.innerHTML = html;
   }
 
-  // ┌─ Subscriptions list (plan/subs) ───────────────────────────────────────────┐
+  // ┌────────────────────────────────────────────────────────────────────────────┐
+  // │ Subscriptions list (plan/subs)                                             │
+  // ├────────────────────────────────────────────────────────────────────────────┤
   // │ Edits SUBS (defined in 01). saveSubs() writes plan/subs and sets the       │
   // │ Subscriptions line S.subs to the monthly total.                            │
   // └────────────────────────────────────────────────────────────────────────────┘
@@ -949,7 +971,8 @@
       }
     }
   });
-  // ┌─ Subscriptions: sync from the database once the plan has loaded ───────────┐
+  // ┌────────────────────────────────────────────────────────────────────────────┐
+  // │ Subscriptions: sync from the database once the plan has loaded             │
   // └────────────────────────────────────────────────────────────────────────────┘
   {
     let tr = 0;
@@ -975,7 +998,9 @@
       } else if (++tr > 120) clearInterval(iv2);
     }, 500);
   }
-  // ┌─ Hooks into earlier code ──────────────────────────────────────────────────┐
+  // ┌────────────────────────────────────────────────────────────────────────────┐
+  // │ Hooks into earlier code                                                    │
+  // ├────────────────────────────────────────────────────────────────────────────┤
   // │ render() is wrapped so it also redraws Sinking funds and Subscriptions.    │
   // │ renderWk() (07) is wrapped so it also redraws the items list.              │
   // └────────────────────────────────────────────────────────────────────────────┘
@@ -1003,7 +1028,9 @@
       renderSinking();
     } catch (e) {}
   };
-  // ┌─ Start-up ─────────────────────────────────────────────────────────────────┐
+  // ┌────────────────────────────────────────────────────────────────────────────┐
+  // │ Start-up                                                                   │
+  // ├────────────────────────────────────────────────────────────────────────────┤
   // │ Email button, connector handle, live sync of plan/spendsync, first draw.   │
   // └────────────────────────────────────────────────────────────────────────────┘
   $('itMailB').addEventListener('click', checkMail);

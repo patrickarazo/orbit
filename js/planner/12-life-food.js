@@ -1,4 +1,6 @@
-// ╔═ 12 · Life: food ════════════════════════════════════════════════════════════╗
+// ╔══════════════════════════════════════════════════════════════════════════════╗
+// ║ 12 · Life: food                                                              ║
+// ╟──────────────────────────────────────────────────────────────────────────────╢
 // ║ View: Food > Overview (#meals), Places and dishes (#dishes)                  ║
 // ║ Data: TX rows in Food & dining (2024 to the end of the history file), then   ║
 // ║ food items from LOG (the nightly email sync) after that, plus meals you log. ║
@@ -34,7 +36,9 @@ let FOOD = { log: {}, fix: {}, est: {} },
   fdPicKey = null,
   fdLast = null;
 const FD_SLOT = { b: 'Breakfast', l: 'Lunch', s: 'Snack', d: 'Dinner', n: 'Late night' };
-// ┌─ Store names and kinds of food ──────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Store names and kinds of food                                                │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ fdBrand: "McDonald's - Marcos Highway (with McCafé)" -> "McDonald's".        │
 // │ fdKind: the first rule whose pattern matches the store or the dishes.        │
 // └──────────────────────────────────────────────────────────────────────────────┘
@@ -74,7 +78,9 @@ const fdSlot = (t) => {
   const h = +t.slice(0, 2) + +t.slice(3) / 60;
   return h < 5 ? 'n' : h < 10.5 ? 'b' : h < 15 ? 'l' : h < 17.5 ? 's' : h < 22 ? 'd' : 'n';
 };
-// ┌─ fdMeals(): every meal, newest first ────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ fdMeals(): every meal, newest first                                          │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ History rows up to the last history date, then sync items after it, so a     │
 // │ purchase is never counted twice. Tips are added to the total, not counted    │
 // │ as meals. Your fixes and logged meals are applied last.                      │
@@ -118,7 +124,8 @@ function fdMeals() {
   }
   for (const [id, l] of Object.entries(FOOD.log || {}))
     out.push({ id, d: l.d, t: '', m: l.where || 'Home', amt: 0, what: l.what, items: l.items, slot: l.m, home: true });
-  // ┌─ Join Grab receipts (RC) to meals ─────────────────────────────────────────┐
+  // ┌────────────────────────────────────────────────────────────────────────────┐
+  // │ Join Grab receipts (RC) to meals                                           │
   // └────────────────────────────────────────────────────────────────────────────┘
   const byD = {},
     used = new Set(),
@@ -164,7 +171,8 @@ function fdMeals() {
   out.sort((a, b) => (b.d + b.t).localeCompare(a.d + a.t));
   return { list: out, tips, last };
 }
-// ┌─ renderFood() ───────────────────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ renderFood()                                                                 │
 // └──────────────────────────────────────────────────────────────────────────────┘
 const fdBars = (vals, labs) => {
   const mx = Math.max(1, ...vals);
@@ -198,7 +206,8 @@ function renderFood() {
     ord = L1.filter((e) => !e.home),
     spent = ord.reduce((t, e) => t + e.amt, 0),
     tip = fdYr === 'all' ? Object.values(tips).reduce((t, v) => t + v, 0) : tips[fdYr] || 0;
-  // ┌─ Tiles ────────────────────────────────────────────────────────────────────┐
+  // ┌────────────────────────────────────────────────────────────────────────────┐
+  // │ Tiles                                                                      │
   // └────────────────────────────────────────────────────────────────────────────┘
   const now = new Date(),
     first = L1.length ? L1[L1.length - 1].d : dk(now),
@@ -217,7 +226,8 @@ function renderFood() {
     `<div class="card"><span class="lbl2">Spent on food</span><b>${P(spent + tip)}</b><small>${ord.length ? `${P(spent / ord.length)} an order` : ''}${tip ? ` · ${P(tip)} in rider tips` : ''}</small></div>` +
     `<div class="card"><span class="lbl2">Usual spot</span><b class="fdsm">${esc(places[0] ? places[0][0] : '–')}</b><small>${places[0] ? `${places[0][1]} of ${ord.length} orders` : ''}${places[1] ? ` · then ${esc(places[1][0])}` : ''}</small></div>` +
     `<div class="card"><span class="lbl2">Mostly</span><b class="fdsm">${esc(kinds[0] ? kinds[0][0] : '–')}</b><small>${kinds[0] ? `${Math.round((kinds[0][1] / L1.length) * 100)}% of meals` : ''}${kinds[1] ? ` · then ${esc(kinds[1][0].toLowerCase())}` : ''}</small></div>`;
-  // ┌─ Orders by month (by year for All) ────────────────────────────────────────┐
+  // ┌────────────────────────────────────────────────────────────────────────────┐
+  // │ Orders by month (by year for All)                                          │
   // └────────────────────────────────────────────────────────────────────────────┘
   let vals, labs;
   if (fdYr === 'all') {
@@ -233,7 +243,8 @@ function renderFood() {
   $('fdBN').textContent = ord.length
     ? `Busiest: ${fdYr === 'all' ? labs[top] : MNL[top]}, ${vals[top]} orders.`
     : 'No orders yet.';
-  // ┌─ Kinds, places, days, meal times ──────────────────────────────────────────┐
+  // ┌────────────────────────────────────────────────────────────────────────────┐
+  // │ Kinds, places, days, meal times                                            │
   // └────────────────────────────────────────────────────────────────────────────┘
   const pct = (v) => Math.round((v / Math.max(1, L1.length)) * 100) + '%';
   $('fdC').innerHTML = fdHb(kinds.slice(0, 8), pct);
@@ -256,7 +267,8 @@ function renderFood() {
   );
   renderFdNutri(list);
   renderDishes(list);
-  // ┌─ Meals list, grouped by month ─────────────────────────────────────────────┐
+  // ┌────────────────────────────────────────────────────────────────────────────┐
+  // │ Meals list, grouped by month                                               │
   // └────────────────────────────────────────────────────────────────────────────┘
   let html = '',
     lastM = '';
@@ -287,7 +299,9 @@ function renderFood() {
   $('fdMore').hidden = L1.length <= fdN;
   $('fdMore').textContent = `Show more (${L1.length - fdN} left)`;
 }
-// ┌─ Nutrition: last 14 days, from Claude's rough estimates ─────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Nutrition: last 14 days, from Claude's rough estimates                       │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ Only meals with dishes can be estimated: synced receipts and logged meals.   │
 // └──────────────────────────────────────────────────────────────────────────────┘
 function renderFdNutri(list) {
@@ -310,7 +324,9 @@ function renderFdNutri(list) {
     : 'Estimates appear for meals with dishes: new receipts from the sync, and meals you log or fix.';
   fdEstimate(list);
 }
-// ┌─ fdEstimate(): ask Claude for missing estimates ─────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ fdEstimate(): ask Claude for missing estimates                               │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ Uses SMP (window.claude.use("sample"), set up in 06). Up to 12 meals from    │
 // │ the last 60 days per call, each meal tried once per page load.               │
 // └──────────────────────────────────────────────────────────────────────────────┘
@@ -349,7 +365,9 @@ async function fdEstimate(list) {
   fdBusy = false;
   renderFood();
 }
-// ┌─ Photos ─────────────────────────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Photos                                                                       │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ One photo per place and per dish, reused on every order: yours (FOOD.pic),   │
 // │ else a bundled Grab menu photo (FDPICS, data/food/photos.json, files in      │
 // │ food-photos/). A meal shows the photo of its first item that is yours, else  │
@@ -377,7 +395,9 @@ function fdThumb(e) {
     ? `<img class="fdth" src="${esc(u)}" alt="" loading="lazy" decoding="async">`
     : `<span class="fdth">${fdInit(e.brand)}</span>`;
 }
-// ┌─ renderDishes(): Places and dishes (#dishes) ────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ renderDishes(): Places and dishes (#dishes)                                  │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ Every place (all years) or every dish (receipts with items, logged meals),   │
 // │ sorted by times ordered or A to Z. Dishes you marked "Not mine" are left     │
 // │ out.                                                                         │
@@ -498,7 +518,9 @@ $('fdFile').addEventListener('change', async (ev) => {
     $('fdDMsg').textContent = "Couldn't add that picture. Try a JPEG or PNG.";
   }
 });
-// ┌─ Place page (#fdPl) ─────────────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Place page (#fdPl)                                                           │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ Opens from a place or dish card: the place photo, totals, and every item     │
 // │ ordered there with times ordered, latest unit price, the change since the    │
 // │ first price on record and a small price line. Prices need receipts (RC).     │
@@ -550,7 +572,9 @@ function fdPlRender() {
         if (+a > 0) o.pts.push([r.d, +a / (+q || 1), op ? String(op).split(', ').length : 0, op || '']);
         o.amt += +a || 0;
       }
-  // ┌─ Like-for-like prices ─────────────────────────────────────────────────────┐
+  // ┌────────────────────────────────────────────────────────────────────────────┐
+  // │ Like-for-like prices                                                       │
+  // ├────────────────────────────────────────────────────────────────────────────┤
   // │ Grab prices an item's paid choices (a sundae, a milk swap, extra sauce)    │
   // │ into its line. So only orders with the fewest choices count. With one      │
   // │ choice (often the drink), only the most common size counts; with more,     │
@@ -666,7 +690,9 @@ document.addEventListener('keydown', (e) => {
     x.click();
   }
 });
-// ┌─ Read past Grab receipts ────────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Read past Grab receipts                                                      │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ Through window.claude.use("mcp") and the Gmail connector (call() from 09):   │
 // │ pages through every GrabFood e-receipt, reads the ones not in RC yet, and    │
 // │ saves every 20. No Claude usage: it is plain Gmail reading. Safe to stop     │
@@ -775,7 +801,9 @@ function saveFood() {
       .set(JSON.parse(JSON.stringify(FOOD)))
       .catch(() => {});
 }
-// ┌─ Log a meal, or fix a receipt meal ──────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Log a meal, or fix a receipt meal                                            │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ The same sheet: a new meal saves to FOOD.log, a receipt meal to FOOD.fix.    │
 // └──────────────────────────────────────────────────────────────────────────────┘
 let fdKey = null,
@@ -905,7 +933,9 @@ $('fdMore').addEventListener('click', () => {
   fdN += 60;
   renderFood();
 });
-// ┌─ Loading and live updates ───────────────────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Loading and live updates                                                     │
+// ├──────────────────────────────────────────────────────────────────────────────┤
 // │ Re-renders on plan/food changes, when you open Life, and when the sync doc   │
 // │ changes (09 calls renderFood after renderItems).                             │
 // └──────────────────────────────────────────────────────────────────────────────┘
@@ -949,7 +979,8 @@ addEventListener('appview', (e) => {
 try {
   renderFood();
 } catch (e) {}
-// ┌─ End of the blocks opened in 10 and 09 ──────────────────────────────────────┐
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ End of the blocks opened in 10 and 09                                        │
 // └──────────────────────────────────────────────────────────────────────────────┘
 }
 }

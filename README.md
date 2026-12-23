@@ -58,14 +58,25 @@ posters/                   movie poster images
 
 ## Reading the code
 
-Each JS file starts with a double-line box (`╔═ ... ═╗`): the view and sections it draws, the
-shared names it defines, and where its data is saved. Single-line boxes (`┌─ ... ─┐`) mark the
+Each JS file starts with a double-line box (`╔═══╗`): the view and sections it draws, the
+shared names it defines, and where its data is saved. Single-line boxes (`┌───┐`) mark the
 parts inside a file, and smaller ones sit inside functions. They are plain `//` comments; keep
 them up to date when the code changes.
 
 Every comment goes inside a box: no loose `//` lines and no comments at the end of a code line.
 Every box is the same width and its right border ends at column 83, whatever the indent. Text that
 doesn't fit wraps inside the box, never past the border.
+
+Text never sits in a border line. The title goes on the first line inside the box, with a divider
+between it and the details (a box with only a title has no divider):
+
+```
+// ┌──────────────────────────────────────────────────────────────────────────────┐
+// │ Title                                                                        │
+// ├──────────────────────────────────────────────────────────────────────────────┤
+// │ What this part does.                                                         │
+// └──────────────────────────────────────────────────────────────────────────────┘
+```
 
 The JS is formatted with Prettier (`.prettierrc`). Prettier can't format `09` to `12` on
 their own, because their `{ }` blocks span files (see the boxes at the top of 09 and 10).
